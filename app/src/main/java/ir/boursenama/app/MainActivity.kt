@@ -131,6 +131,7 @@ class MainActivity : Activity() {
         content.addView(clickableInfoCard("نمودار و تاریخچه شاخص‌ها", "روند ثبت‌شده شاخص کل، هم‌وزن و فرابورس") { showHistoryPage() })
         content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
         content.addView(clickableInfoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها") { showComingSoon("اطلاعیه‌های کدال") })
+        content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
 
         content.addView(text(
             "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
@@ -719,6 +720,120 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, dp(46)))
     }
 
+    private fun showIndustriesPage() {
+        currentPage = "industries"
+        pageContent.removeAllViews()
+        pageContent.addView(text("جریان پول صنایع", 23, primary, true))
+        pageContent.addView(text(
+            "رتبه‌بندی صنایع بر اساس خالص ورود و خروج پول حقیقی • واحد: میلیارد تومان",
+            12, muted, false
+        ).apply { setPadding(0, dp(6), 0, dp(12)) })
+
+        val cached = prefs.getString("last_json", null)
+        if (!cached.isNullOrBlank()) {
+            runCatching { renderIndustries(JSONObject(cached)) }
+                .onFailure { showIndustryError(it.message ?: "ساختار داده نامعتبر است") }
+            return
+        }
+
+        pageContent.addView(text("در حال دریافت اطلاعات صنایع...", 13, muted, false))
+        Thread {
+            try {
+                val connection = (URL(dataUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val raw = try {
+                    if (connection.responseCode !in 200..299) {
+                        throw IllegalStateException("HTTP ${connection.responseCode}")
+                    }
+                    connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } finally {
+                    connection.disconnect()
+                }
+                val snapshot = JSONObject(raw)
+                prefs.edit().putString("last_json", raw).apply()
+                runOnUiThread {
+                    if (currentPage == "industries") renderIndustries(snapshot)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (currentPage == "industries") showIndustryError(e.message ?: "خطای ارتباط")
+                }
+            }
+        }.start()
+    }
+
+    private fun renderIndustries(snapshot: JSONObject) {
+        if (currentPage != "industries") return
+        pageContent.removeAllViews()
+        pageContent.addView(text("جریان پول صنایع", 23, primary, true))
+        val data = snapshot.optJSONObject("data") ?: JSONObject()
+        val industries = data.optJSONObject("industries") ?: JSONObject()
+        val date = snapshot.optString("sessionDateJalali",
+            data.optString("sessionDateJalali", "—"))
+        pageContent.addView(text(
+            "تاریخ داده: $date • واحد: میلیارد تومان",
+            11, muted, false
+        ).apply { setPadding(0, dp(5), 0, dp(12)) })
+
+        addIndustryRanking(
+            "بیشترین ورود پول حقیقی",
+            industries.optJSONArray("mostRealMoneyIn"),
+            true
+        )
+        addIndustryRanking(
+            "بیشترین خروج پول حقیقی",
+            industries.optJSONArray("mostRealMoneyOut"),
+            false
+        )
+
+        pageContent.addView(text(
+            "مقادیر بر اساس داده منتشرشده توسط RavIndex هستند. مثبت به معنی ورود خالص و منفی به معنی خروج خالص پول حقیقی است.",
+            11, muted, false
+        ).apply { setPadding(0, dp(8), 0, dp(10)) })
+        pageContent.addView(button("بازگشت به بازار") { showMarketPage() },
+            LinearLayout.LayoutParams(-1, dp(46)))
+    }
+
+    private fun addIndustryRanking(title: String, items: JSONArray?, isInflow: Boolean) {
+        pageContent.addView(sectionTitle(title))
+        if (items == null || items.length() == 0) {
+            pageContent.addView(text("اطلاعاتی برای این بخش دریافت نشد.", 12, muted, false))
+            return
+        }
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            val name = item.optString("industry", "صنعت نامشخص")
+            val value = item.optDouble("netRealInflowBillionToman", Double.NaN)
+            if (!value.isFinite()) continue
+            val color = if (value > 0) positive else if (value < 0) negative else muted
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(11), dp(12), dp(11))
+                background = rounded(surface, dp(11), border)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(6)
+                }
+            }
+            row.addView(text("${i + 1}. $name", 12, primary, true),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            val flowLabel = if (value > 0) "+" else ""
+            row.addView(text("$flowLabel${number(value)}", 12, color, true))
+            pageContent.addView(row)
+        }
+    }
+
+    private fun showIndustryError(message: String) {
+        pageContent.removeAllViews()
+        pageContent.addView(text("دریافت اطلاعات صنایع ناموفق بود: $message", 13, negative, false))
+        pageContent.addView(button("تلاش دوباره") { showIndustriesPage() },
+            LinearLayout.LayoutParams(-1, dp(46)))
+    }
+
     private fun showComingSoon(title: String) {
         currentPage = "other"; pageContent.removeAllViews()
         pageContent.addView(text(title, 22, primary, true))
@@ -958,8 +1073,3 @@ class MainActivity : Activity() {
             setColor(color)
             cornerRadius = radius.toFloat()
             setStroke(dp(1), stroke)
-        }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
-}
