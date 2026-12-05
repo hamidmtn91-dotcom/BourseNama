@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            screenBackground = rounded(surface, dp(14), border)
+            background = rounded(surface, dp(14), border)
         }
         card.addView(text(title, 13, muted, false))
         card.addView(text(value, 23, primary, true).apply {
@@ -125,7 +125,7 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
-            screenBackground = rounded(surface, dp(14), border)
+            background = rounded(surface, dp(14), border)
         }
         card.addView(text(title, 15, primary, true))
         card.addView(text(description, 12, muted, false).apply {
