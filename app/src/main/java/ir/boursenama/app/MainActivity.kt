@@ -499,94 +499,160 @@ class MainActivity : Activity() {
         if (obj.has(key) && !obj.isNull(key)) percent(obj.optDouble(key)) else "—"
 
 
+
     private fun showHistoryPage() {
         currentPage = "history"
         pageContent.removeAllViews()
         pageContent.addView(text("نمودار و تاریخچه شاخص‌ها", 22, primary, true))
-        pageContent.addView(text("نمودارها بر اساس سوابق واقعی ذخیره‌شده ساخته می‌شوند.", 12, muted, false)
-            .apply { setPadding(0, dp(6), 0, dp(12)) })
+        pageContent.addView(text(
+            "روندها بر اساس مشاهدات واقعی ذخیره‌شده از بازار نمایش داده می‌شوند.",
+            12, muted, false
+        ).apply { setPadding(0, dp(6), 0, dp(12)) })
         val status = text("در حال دریافت سوابق بازار...", 13, muted, false)
         pageContent.addView(status)
         Thread {
             try {
                 val url = "https://raw.githubusercontent.com/hamidmtn91-dotcom/BourseNama/main/data/market-history.json"
                 val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"; connectTimeout = 15000; readTimeout = 20000
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 20000
                     setRequestProperty("Cache-Control", "no-cache")
                 }
                 val raw = try {
-                    if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
+                    if (connection.responseCode !in 200..299) {
+                        throw IllegalStateException("HTTP ${connection.responseCode}")
+                    }
                     connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                } finally { connection.disconnect() }
+                } finally {
+                    connection.disconnect()
+                }
                 val history = JSONObject(raw)
                 val points = history.optJSONArray("history") ?: JSONArray()
                 runOnUiThread {
-                    if (currentPage != "history") return@runOnUiThread
-                    pageContent.removeAllViews()
-                    pageContent.addView(text("نمودار و تاریخچه شاخص‌ها", 22, primary, true))
-                    pageContent.addView(text("تعداد مشاهدات ثبت‌شده: ${points.length()}", 12, muted, false)
-                        .apply { setPadding(0, dp(6), 0, dp(10)) })
-                    val definitions = listOf(
-                        "شاخص کل بورس" to "شاخص کل",
-                        "شاخص کل هم وزن" to "شاخص هم‌وزن",
-                        "شاخص کل فرابورس" to "شاخص فرابورس"
-                    )
-                    definitions.forEach { (key, label) ->
-                        val values = ArrayList<Float>()
-                        var latest = "—"
-                        var latestDate = "—"
-                        for (i in 0 until points.length()) {
-                            val point = points.optJSONObject(i) ?: continue
-                            val indices = point.optJSONArray("indices") ?: continue
-                            for (j in 0 until indices.length()) {
-                                val item = indices.optJSONObject(j) ?: continue
-                                if (item.optString("name") == key && item.has("value")) {
-                                    val value = item.optDouble("value")
-                                    if (value.isFinite()) values.add(value.toFloat())
-                                    latest = number(value)
-                                    latestDate = point.optString("sessionDateJalali",
-                                        point.optString("sessionDate", "—"))
-                                    break
-                                }
-                            }
-                        }
-                        val card = LinearLayout(this).apply {
-                            orientation = LinearLayout.VERTICAL
-                            setPadding(dp(13), dp(12), dp(13), dp(12))
-                            background = rounded(surface, dp(13), border)
-                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                                bottomMargin = dp(10)
-                            }
-                        }
-                        card.addView(text(label, 15, primary, true))
-                        card.addView(text("آخرین مقدار: $latest", 13, muted, false)
-                            .apply { setPadding(0, dp(5), 0, dp(3)) })
-                        card.addView(MarketHistoryChartView(this, values).apply {
-                            layoutParams = LinearLayout.LayoutParams(-1, dp(150))
-                        })
-                        card.addView(text("آخرین تاریخ ثبت‌شده: $latestDate", 10, muted, false))
-                        pageContent.addView(card)
-                    }
-                    if (points.length() < 2) {
-                        pageContent.addView(text(
-                            "فعلاً فقط یک مشاهده ثبت شده است. با اجرای به‌روزرسانی‌های بعدی، نمودار به‌تدریج روند تغییرات را نشان می‌دهد.",
-                            12, muted, false
-                        ).apply { setPadding(0, dp(4), 0, dp(10)) })
-                    }
-                    pageContent.addView(button("بازگشت به بازار") { showMarketPage() },
-                        LinearLayout.LayoutParams(-1, dp(46)))
+                    if (currentPage == "history") renderHistory(points, "week")
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     if (currentPage == "history") {
                         pageContent.removeAllViews()
-                        pageContent.addView(text("دریافت تاریخچه ناموفق بود: ${e.message ?: "خطای ارتباط"}", 13, negative, false))
+                        pageContent.addView(text(
+                            "دریافت تاریخچه ناموفق بود: ${e.message ?: "خطای ارتباط"}",
+                            13, negative, false
+                        ))
                         pageContent.addView(button("تلاش دوباره") { showHistoryPage() },
                             LinearLayout.LayoutParams(-1, dp(46)))
                     }
                 }
             }
         }.start()
+    }
+
+    private fun renderHistory(points: JSONArray, selectedRange: String) {
+        if (currentPage != "history") return
+        pageContent.removeAllViews()
+        pageContent.addView(text("نمودار و تاریخچه شاخص‌ها", 22, primary, true))
+        pageContent.addView(text(
+            "تعداد کل مشاهدات ذخیره‌شده: ${points.length()}",
+            12, muted, false
+        ).apply { setPadding(0, dp(6), 0, dp(10)) })
+
+        val ranges = listOf(
+            Triple("session", "یک جلسه", 24),
+            Triple("week", "۱ هفته", 120),
+            Triple("month", "۱ ماه", 500),
+            Triple("quarter", "۳ ماه", 1500)
+        )
+        val rangeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        ranges.forEach { (key, label, _) ->
+            val selected = key == selectedRange
+            rangeRow.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                textSize = 11f
+                setTextColor(if (selected) Color.WHITE else muted)
+                background = rounded(if (selected) accent else surface, dp(9), border)
+                setOnClickListener { renderHistory(points, key) }
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                marginStart = dp(3)
+                marginEnd = dp(3)
+            })
+        }
+        pageContent.addView(rangeRow)
+        pageContent.addView(text(
+            "بازه‌ها بر اساس تعداد تقریبی ثبت‌ها هستند؛ هر ثبت یک دریافت موفق از منبع است.",
+            10, muted, false
+        ).apply { setPadding(0, dp(5), 0, dp(12)) })
+
+        val limit = ranges.first { it.first == selectedRange }.third
+        val definitions = listOf(
+            "شاخص کل بورس" to "شاخص کل",
+            "شاخص کل هم وزن" to "شاخص هم‌وزن",
+            "شاخص کل فرابورس" to "شاخص فرابورس"
+        )
+        definitions.forEach { (key, label) ->
+            val allValues = ArrayList<Float>()
+            var latest = "—"
+            var latestDate = "—"
+            for (i in 0 until points.length()) {
+                val point = points.optJSONObject(i) ?: continue
+                val indices = point.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) {
+                    val item = indices.optJSONObject(j) ?: continue
+                    if (item.optString("name") == key && item.has("value")) {
+                        val value = item.optDouble("value")
+                        if (value.isFinite()) allValues.add(value.toFloat())
+                        latest = number(value)
+                        latestDate = point.optString(
+                            "sessionDateJalali",
+                            point.optString("sessionDate", "—")
+                        )
+                        break
+                    }
+                }
+            }
+            val values = allValues.takeLast(limit)
+            val changeText = if (values.size >= 2 && values.first() != 0f) {
+                val change = ((values.last() - values.first()) / values.first()) * 100f
+                "تغییر در بازه: ${if (change > 0) "+" else ""}${number(change.toDouble())}٪"
+            } else {
+                "برای محاسبه تغییر بازه، حداقل دو ثبت لازم است."
+            }
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13), dp(12), dp(13), dp(12))
+                background = rounded(surface, dp(13), border)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(10)
+                }
+            }
+            card.addView(text(label, 15, primary, true))
+            card.addView(text("آخرین مقدار: $latest", 13, muted, false)
+                .apply { setPadding(0, dp(5), 0, dp(3)) })
+            card.addView(MarketHistoryChartView(this, values).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, dp(155))
+            })
+            card.addView(text(changeText, 11,
+                if (values.size >= 2) changeColor(
+                    ((values.last() - values.first()) / values.first()) * 100f
+                ) else muted, true).apply { setPadding(0, dp(5), 0, dp(2)) })
+            card.addView(text(
+                "تعداد نقاط در این بازه: ${values.size} • آخرین تاریخ: $latestDate",
+                10, muted, false
+            ))
+            pageContent.addView(card)
+        }
+        if (points.length() < 2) {
+            pageContent.addView(text(
+                "هنوز فقط یک مشاهده ثبت شده است. با اجرای دریافت‌های دوره‌ای، نمودارها به‌تدریج کامل می‌شوند.",
+                12, muted, false
+            ).apply { setPadding(0, dp(4), 0, dp(10)) })
+        }
+        pageContent.addView(button("بازگشت به بازار") { showMarketPage() },
+            LinearLayout.LayoutParams(-1, dp(46)))
     }
 
     private fun showComingSoon(title: String) {
