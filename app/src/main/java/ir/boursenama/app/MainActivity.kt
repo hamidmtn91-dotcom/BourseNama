@@ -637,7 +637,7 @@ class MainActivity : Activity() {
             })
             card.addView(text(changeText, 11,
                 if (values.size >= 2) changeColor(
-                    ((values.last() - values.first()) / values.first()) * 100f
+                    (((values.last() - values.first()) / values.first()) * 100f).toDouble()
                 ) else muted, true).apply { setPadding(0, dp(5), 0, dp(2)) })
             card.addView(text(
                 "تعداد نقاط در این بازه: ${values.size} • آخرین تاریخ: $latestDate",
