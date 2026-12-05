@@ -891,6 +891,7 @@ class MainActivity : Activity() {
             "سرانه فروش حقیقی (میلیون تومان)" to num(q, "perCapitaRealSellMillionToman")
         )
         fields.forEach { pageContent.addView(detailRow(it.first, it.second)) }
+        addBuyerSellerStrength(q)
         val state = when { q.optBoolean("halted") -> "متوقف"; q.optBoolean("isBuyQueue") -> "صف خرید"; q.optBoolean("isSellQueue") -> "صف فروش"; else -> "بدون صف گزارش‌شده" }
         pageContent.addView(detailRow("وضعیت نماد", state))
         pageContent.addView(button(if ((prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).contains(symbol)) "حذف از دیده‌بان" else "افزودن به دیده‌بان") {
@@ -900,6 +901,80 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(48)))
         pageContent.addView(button("بازگشت به نمادها") { showSymbolsPage() }, LinearLayout.LayoutParams(-1, dp(46)))
         pageContent.addView(text("منبع: RavIndex • صرفاً جهت اطلاع‌رسانی", 11, muted, false))
+    }
+
+    private fun addBuyerSellerStrength(q: JSONObject) {
+        pageContent.addView(sectionTitle("قدرت خریدار و فروشنده حقیقی"))
+
+        val buyerPower = if (q.has("buyerPower") && !q.isNull("buyerPower"))
+            q.optDouble("buyerPower", Double.NaN) else Double.NaN
+        val buyPercent = if (q.has("realBuyPercentOfVolume") && !q.isNull("realBuyPercentOfVolume"))
+            q.optDouble("realBuyPercentOfVolume", Double.NaN) else Double.NaN
+        val sellPercent = if (q.has("realSellPercentOfVolume") && !q.isNull("realSellPercentOfVolume"))
+            q.optDouble("realSellPercentOfVolume", Double.NaN) else Double.NaN
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            background = rounded(surface, dp(12), border)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(8)
+            }
+        }
+
+        val interpretation = when {
+            buyerPower.isNaN() -> "اطلاعات قدرت خریدار در دسترس نیست"
+            buyerPower > 1.0 -> "قدرت خریدار حقیقی بیشتر است"
+            buyerPower < 1.0 -> "قدرت فروشنده حقیقی بیشتر است"
+            else -> "قدرت خریدار و فروشنده برابر است"
+        }
+        val emphasis = when {
+            buyerPower.isNaN() -> muted
+            buyerPower > 1.0 -> positive
+            buyerPower < 1.0 -> negative
+            else -> muted
+        }
+
+        card.addView(text(
+            if (buyerPower.isNaN()) "نسبت قدرت: —" else "نسبت قدرت خریدار به فروشنده: ${number(buyerPower)}",
+            14, emphasis, true
+        ))
+        card.addView(text(interpretation, 12, emphasis, true).apply {
+            setPadding(0, dp(5), 0, dp(10))
+        })
+
+        if (!buyPercent.isNaN() && !sellPercent.isNaN()) {
+            card.addView(text(
+                "سهم خرید حقیقی: ${number(buyPercent)}٪    •    سهم فروش حقیقی: ${number(sellPercent)}٪",
+                11, primary, false
+            ).apply { setPadding(0, 0, 0, dp(8)) })
+
+            val total = (buyPercent + sellPercent).coerceAtLeast(0.0)
+            if (total > 0.0) {
+                val bar = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
+                    background = rounded(border, dp(6), border)
+                    clipToOutline = true
+                }
+                val buyWeight = (buyPercent.coerceAtLeast(0.0) / total).toFloat().coerceIn(0f, 1f)
+                val sellWeight = 1f - buyWeight
+                if (buyWeight > 0f) bar.addView(View(this).apply {
+                    setBackgroundColor(positive)
+                }, LinearLayout.LayoutParams(0, dp(10), buyWeight))
+                if (sellWeight > 0f) bar.addView(View(this).apply {
+                    setBackgroundColor(negative)
+                }, LinearLayout.LayoutParams(0, dp(10), sellWeight))
+                card.addView(bar)
+            }
+        } else {
+            card.addView(text("درصد خرید و فروش حقیقی در دسترس نیست.", 11, muted, false))
+        }
+        pageContent.addView(card)
+        pageContent.addView(text(
+            "این نسبت از سرانه خرید و فروش حقیقی محاسبه می‌شود و نماینده حجم صف یا عمق سفارش‌ها نیست.",
+            10, muted, false
+        ).apply { setPadding(0, 0, 0, dp(8)) })
     }
 
     private fun detailRow(label: String, value: String): View {
