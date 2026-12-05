@@ -11,6 +11,7 @@ from pathlib import Path
 ENDPOINT = os.environ.get("RAVINDEX_MCP_URL", "https://mcp.ravindex.workers.dev/")
 PROTOCOL_VERSION = "2025-03-26"
 OUTPUT = Path("data/market-overview.json")
+HISTORY_OUTPUT = Path("data/market-history.json")
 
 
 def rpc(payload, session_id=None):
@@ -105,6 +106,45 @@ def call_market_overview():
     return data
 
 
+def append_history(snapshot):
+    """Keep a bounded, timestamped history of real index observations."""
+    HISTORY_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    if HISTORY_OUTPUT.exists():
+        try:
+            stored = json.loads(HISTORY_OUTPUT.read_text(encoding="utf-8"))
+            points = stored.get("history", []) if isinstance(stored, dict) else []
+        except (json.JSONDecodeError, OSError):
+            points = []
+    else:
+        points = []
+
+    data = snapshot.get("data", {})
+    point = {
+        "fetchedAtUtc": snapshot["fetchedAtUtc"],
+        "sessionDate": snapshot.get("sessionDate"),
+        "sessionDateJalali": snapshot.get("sessionDateJalali"),
+        "indices": data.get("indices", []),
+        "sharesRealMoneyByDay": data.get("sharesRealMoneyByDay", []),
+    }
+    if not points or points[-1].get("fetchedAtUtc") != point["fetchedAtUtc"]:
+        points.append(point)
+
+    # Keep up to 2,000 observations to prevent unbounded repository growth.
+    points = points[-2000:]
+    history = {
+        "schemaVersion": 1,
+        "provider": "RavIndex",
+        "updatedAtUtc": snapshot["fetchedAtUtc"],
+        "observationCount": len(points),
+        "history": points,
+    }
+    HISTORY_OUTPUT.write_text(
+        json.dumps(history, ensure_ascii=False, separators=(",", ":")) + "\\n",
+        encoding="utf-8",
+    )
+    print(f"History observations stored: {len(points)}")
+
+
 def main():
     data = call_market_overview()
     snapshot = {
@@ -117,6 +157,7 @@ def main():
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    append_history(snapshot)
     print(f"Published market overview for session {snapshot['sessionDateJalali'] or snapshot['sessionDate']}")
     print(f"Indices received: {len(data['indices'])}")
     for item in data["indices"]:
