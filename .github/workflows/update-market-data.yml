@@ -1,0 +1,50 @@
+name: Update BourseNama Market Data
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/update_market_data.py"
+      - ".github/workflows/update-market-data.yml"
+  schedule:
+    # Iran market days: Sunday through Thursday; run every 15 minutes
+    # during the approximate Tehran trading window (UTC).
+    - cron: "*/15 5-10 * * 0-4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: boursenama-market-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch market overview from RavIndex
+        env:
+          RAVINDEX_MCP_URL: https://mcp.ravindex.workers.dev/
+        run: python scripts/update_market_data.py
+
+      - name: Commit and publish JSON snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/market-overview.json
+          if git diff --cached --quiet; then
+            echo "Market data did not change; no commit is needed."
+          else
+            git commit -m "Update market data snapshot"
+            git push
+          fi
