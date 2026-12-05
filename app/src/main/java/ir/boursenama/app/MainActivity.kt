@@ -127,8 +127,8 @@ class MainActivity : Activity() {
 
         content.addView(sectionTitle("دسترسی سریع"))
         content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
-        content.addView(infoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت و خالص ارزش دارایی‌ها"))
-        content.addView(infoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها"))
+        content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت و خالص ارزش دارایی‌ها") { showComingSoon("صندوق‌ها") })
+        content.addView(clickableInfoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها") { showComingSoon("اطلاعیه‌های کدال") })
 
         content.addView(text(
             "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
@@ -247,20 +247,7 @@ class MainActivity : Activity() {
         return bar
     }
 
-    private fun showMarketPage() {
-        currentPage = "market"
-        pageContent.removeAllViews()
-        buildDashboardContent()
-        refreshMarketData()
-    }
-
-    private fun buildDashboardContent() {
-        // Recreate the dashboard by rebuilding the activity content.
-        val old = pageContent
-        old.removeAllViews()
-        old.addView(text("بورس‌نما", 28, primary, true))
-        old.addView(text("برای بازگشت کامل به داشبورد، برنامه را دوباره باز کنید.", 13, muted, false))
-    }
+    private fun showMarketPage() { recreate() }
 
     private fun showSymbolsPage() {
         currentPage = "symbols"
@@ -406,8 +393,6 @@ class MainActivity : Activity() {
         text = label; isAllCaps = false; textSize = 14f; setTextColor(Color.WHITE)
         background = rounded(accent, dp(12), accent); setOnClickListener { action() }
     }
-
-    private fun sectionTitle(title: String): TextView = text(title, 18, primary, true).apply { setPadding(0, dp(18), 0, dp(10)) }
 
     private fun refreshMarketData() {
         refreshButton.isEnabled = false
