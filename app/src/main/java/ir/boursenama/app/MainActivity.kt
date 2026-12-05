@@ -39,7 +39,11 @@ class MainActivity : Activity() {
     private lateinit var farabourseValue: TextView
     private lateinit var farabourseChange: TextView
     private lateinit var tradeValue: TextView
+    private lateinit var tradeValueDetail: TextView
     private lateinit var tradeVolume: TextView
+    private lateinit var tradeVolumeDetail: TextView
+    private lateinit var fearGreedValue: TextView
+    private lateinit var fearGreedDetail: TextView
     private lateinit var marketStatusTitle: TextView
     private lateinit var marketStatusDescription: TextView
     private lateinit var updatedText: TextView
@@ -157,16 +161,9 @@ class MainActivity : Activity() {
             0 -> { indexValue = first.first; indexChange = first.second
                    equalValue = second.first; equalChange = second.second }
             1 -> { farabourseValue = first.first; farabourseChange = first.second
-                   tradeValue = second.first; tradeVolume = second.second }
-            2 -> { /* Values for the final row are assigned below through tagged cards. */ }
-        }
-        if (row == 2) {
-            // The final row uses the same compact card layout; its secondary labels are set here.
-            first.first.text = value1
-            second.first.text = value2
-            first.second.visibility = View.GONE
-            second.second.visibility = View.GONE
-            first.first.tag = "fear_greed"
+                   tradeValue = second.first; tradeValueDetail = second.second }
+            2 -> { tradeVolume = first.first; tradeVolumeDetail = first.second
+                   fearGreedValue = second.first; fearGreedDetail = second.second }
         }
         layout.addView(first.third, LinearLayout.LayoutParams(0, dp(98), 1f).apply {
             marginEnd = dp(6)
@@ -320,11 +317,6 @@ class MainActivity : Activity() {
             if (offline) "حالت آفلاین" else "اتصال آنلاین"
         refreshButton.isEnabled = true
         refreshButton.text = "به‌روزرسانی اطلاعات بازار"
-    }
-
-    private fun findTaggedTextView(tagValue: String): TextView? {
-        // The score is shown in the status description when a cached snapshot is loaded.
-        return null
     }
 
     private fun number(value: Double): String =
