@@ -840,14 +840,30 @@ class MainActivity : Activity() {
             setPadding(0, dp(5), 0, dp(12))
         })
         val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val choices = listOf("buy-queue" to "صف خرید", "sell-queue" to "صف فروش", "top-real-inflow" to "ورود پول حقیقی")
-        choices.forEach { choice ->
-            val tab = button(choice.second) { loadMarketRanking(choice.first) }
-            tabs.addView(tab, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                marginEnd = dp(3); marginStart = dp(3)
+        val choices = listOf(
+            "buy-queue" to "صف خرید",
+            "sell-queue" to "صف فروش",
+            "top-real-inflow" to "ورود پول حقیقی",
+            "top-gainers" to "بیشترین رشد",
+            "top-losers" to "بیشترین افت",
+            "top-value" to "بیشترین ارزش"
+        )
+        choices.chunked(3).forEach { rowChoices ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            rowChoices.forEach { choice ->
+                val tab = button(choice.second) { loadMarketRanking(choice.first) }
+                row.addView(tab, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                    marginEnd = dp(3); marginStart = dp(3)
+                })
+            }
+            tabs.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
+                bottomMargin = dp(3)
             })
         }
         pageContent.addView(tabs)
