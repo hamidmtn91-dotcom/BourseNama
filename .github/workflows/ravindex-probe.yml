@@ -33,6 +33,11 @@ jobs:
           RAVINDEX_MCP_URL: https://mcp.ravindex.workers.dev/
         run: python scripts/probe_symbol_schemas.py
 
+      - name: Test symbol search and detail response
+        env:
+          RAVINDEX_MCP_URL: https://mcp.ravindex.workers.dev/
+        run: python scripts/probe_symbol_data.py
+
       - name: Test live market overview data
         env:
           RAVINDEX_MCP_URL: https://mcp.ravindex.workers.dev/
