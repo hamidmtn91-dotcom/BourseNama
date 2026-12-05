@@ -266,9 +266,86 @@ class MainActivity : Activity() {
         val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "symbol_results" }
         pageContent.addView(results)
         pageContent.addView(sectionTitle("دیده‌بان من"))
-        val saved = prefs.getStringSet("watchlist", emptySet())?.toList() ?: emptyList()
-        if (saved.isEmpty()) results.addView(text("هنوز نمادی ذخیره نشده است.", 12, muted, false))
-        saved.forEach { sym -> results.addView(clickableInfoCard(sym, "مشاهده جزئیات") { loadSymbol(sym) }) }
+        val watchlistBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "watchlist_box"
+        }
+        pageContent.addView(watchlistBox)
+        pageContent.addView(button("به‌روزرسانی قیمت‌های دیده‌بان") {
+            refreshWatchlist()
+        }, LinearLayout.LayoutParams(-1, dp(46)))
+        renderWatchlist(watchlistBox)
+    }
+
+    private fun renderWatchlist(box: LinearLayout) {
+        box.removeAllViews()
+        val saved = prefs.getStringSet("watchlist", emptySet())?.toList()?.sorted() ?: emptyList()
+        if (saved.isEmpty()) {
+            box.addView(text("هنوز نمادی ذخیره نشده است. از صفحه جزئیات هر نماد، آن را به دیده‌بان اضافه کنید.", 12, muted, false))
+            return
+        }
+        saved.forEach { symbol ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = rounded(surface, dp(12), border)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+            }
+            val info = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(5), dp(3), dp(5), dp(3))
+                tag = "watch_item_$symbol"
+                setOnClickListener { loadSymbol(symbol) }
+            }
+            info.addView(text(symbol, 15, primary, true))
+            info.addView(text("در حال دریافت قیمت...", 12, muted, false).apply {
+                tag = "watch_quote_$symbol"
+            })
+            row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(button("حذف") {
+                val updated = (prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).toMutableSet()
+                updated.remove(symbol)
+                prefs.edit().putStringSet("watchlist", updated).apply()
+                renderWatchlist(box)
+            }, LinearLayout.LayoutParams(dp(64), dp(40)))
+            box.addView(row)
+        }
+        refreshWatchlist()
+    }
+
+    private fun refreshWatchlist() {
+        val box = pageContent.findViewWithTag<LinearLayout>("watchlist_box") ?: return
+        val saved = prefs.getStringSet("watchlist", emptySet())?.toList()?.sorted() ?: emptyList()
+        saved.forEach { symbol ->
+            Thread {
+                try {
+                    val data = callMcp("get_symbol", JSONObject().put("symbol", symbol))
+                    val quote = data.optJSONObject("quote") ?: JSONObject()
+                    val price = rialToman(quote, "closingPriceRial")
+                    val change = pct(quote, "closingPriceChangePercent")
+                    runOnUiThread {
+                        if (currentPage == "symbols") {
+                            val label = box.findViewWithTag<TextView>("watch_quote_$symbol")
+                            label?.text = if (price == "—") "قیمت: ناموجود" else "پایانی: $price تومان  •  $change"
+                            label?.setTextColor(
+                                when {
+                                    quote.optDouble("closingPriceChangePercent") > 0 -> positive
+                                    quote.optDouble("closingPriceChangePercent") < 0 -> negative
+                                    else -> muted
+                                }
+                            )
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        if (currentPage == "symbols") {
+                            box.findViewWithTag<TextView>("watch_quote_$symbol")?.text = "دریافت قیمت ناموفق • برای جزئیات لمس کنید"
+                        }
+                    }
+                }
+            }.start()
+        }
     }
 
     private fun showComingSoon(title: String) {
