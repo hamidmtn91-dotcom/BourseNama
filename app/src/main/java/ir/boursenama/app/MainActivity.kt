@@ -297,12 +297,14 @@ class MainActivity : Activity() {
             .mapNotNull { trading?.optJSONObject(it) }
             .firstOrNull { it.optString("segment") == "بازار" }
         tradeValue.text = market?.optDouble("tradeValueBillionToman")?.let { number(it) } ?: "—"
+        tradeValueDetail.text = "میلیارد تومان"
         tradeVolume.text = market?.optDouble("tradeVolumeBillionShares")?.let { number(it) } ?: "—"
+        tradeVolumeDetail.text = "میلیارد سهم"
 
         val fearGreed = data.optJSONObject("fearGreed")
         val score = fearGreed?.optInt("score")
-        val fearCard = findTaggedTextView("fear_greed")
-        fearCard?.text = score?.let { "$it از ۱۰۰" } ?: "—"
+        fearGreedValue.text = score?.let { "$it از ۱۰۰" } ?: "—"
+        fearGreedDetail.text = fearGreed?.optString("labelFa", "") ?: ""
 
         val date = snapshot.optString("sessionDateJalali", data.optString("sessionDateJalali"))
         val fromEarlier = data.optBoolean("fromEarlierSession", false)
