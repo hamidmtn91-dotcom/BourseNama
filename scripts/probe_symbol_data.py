@@ -27,7 +27,7 @@ def post(payload,sid=None):
 
 def main():
     init,sid=post({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":PV,"capabilities":{},"clientInfo":{"name":"boursenama-symbol-test","version":"1.0"}}})
-    for i,(name,args) in enumerate([("search",{"query":"فولاد"}),("get_symbol",{"symbol":"فولاد"})],2):
+    for i,(name,args) in enumerate([("search",{"query":"فولاد"}),("get_symbol",{"symbol":"فولاد"}),("list_funds",{"group":"gold","limit":3})],2):
         result,_=post({"jsonrpc":"2.0","id":i,"method":"tools/call","params":{"name":name,"arguments":args}},sid)
         payload=result.get("result",{})
         print("\\n"+name+" isError="+str(payload.get("isError",False)))
