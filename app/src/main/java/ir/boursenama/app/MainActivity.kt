@@ -38,6 +38,11 @@ class MainActivity : Activity() {
     private lateinit var equalChange: TextView
     private lateinit var farabourseValue: TextView
     private lateinit var farabourseChange: TextView
+    private lateinit var indexCard: View
+    private lateinit var equalCard: View
+    private lateinit var farabourseCard: View
+    private lateinit var pageContent: LinearLayout
+    private var currentPage = "market"
     private lateinit var tradeValue: TextView
     private lateinit var tradeValueDetail: TextView
     private lateinit var tradeVolume: TextView
@@ -121,7 +126,7 @@ class MainActivity : Activity() {
         content.addView(statusCard)
 
         content.addView(sectionTitle("دسترسی سریع"))
-        content.addView(infoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس"))
+        content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
         content.addView(infoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت و خالص ارزش دارایی‌ها"))
         content.addView(infoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها"))
 
@@ -133,6 +138,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(18), 0, 0)
         })
 
+        pageContent = content
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -146,6 +152,16 @@ class MainActivity : Activity() {
             setPadding(0, dp(18), 0, dp(10))
         }
 
+    private fun setIndexCard(valueView: TextView, changeView: TextView, card: View, item: JSONObject?) {
+        val change = item?.optDouble("changePercent") ?: 0.0
+        valueView.text = if (item != null && item.has("value")) number(item.optDouble("value")) else "—"
+        changeView.text = if (item != null && item.has("changePercent")) percent(change) else ""
+        val bg = when { item == null || !item.has("changePercent") || change == 0.0 -> Color.rgb(39,47,59); change > 0 -> Color.rgb(22,57,48); else -> Color.rgb(63,39,45) }
+        val edge = when { item == null || !item.has("changePercent") || change == 0.0 -> muted; change > 0 -> positive; else -> negative }
+        card.background = rounded(bg, dp(14), edge)
+        changeView.setTextColor(if (item == null) muted else changeColor(change))
+    }
+
     private fun metricRow(
         title1: String, value1: String,
         title2: String, value2: String,
@@ -158,9 +174,9 @@ class MainActivity : Activity() {
         val first = metricCard(title1, value1)
         val second = metricCard(title2, value2)
         when (row) {
-            0 -> { indexValue = first.first; indexChange = first.second
-                   equalValue = second.first; equalChange = second.second }
-            1 -> { farabourseValue = first.first; farabourseChange = first.second
+            0 -> { indexValue = first.first; indexChange = first.second; indexCard = first.third
+                   equalValue = second.first; equalChange = second.second; equalCard = second.third }
+            1 -> { farabourseValue = first.first; farabourseChange = first.second; farabourseCard = first.third
                    tradeValue = second.first; tradeValueDetail = second.second }
             2 -> { tradeVolume = first.first; tradeVolumeDetail = first.second
                    fearGreedValue = second.first; fearGreedDetail = second.second }
@@ -195,7 +211,7 @@ class MainActivity : Activity() {
         return Triple(value, detail, card)
     }
 
-    private fun infoCard(title: String, description: String): View {
+    private fun clickableInfoCard(title: String, description: String, action: () -> Unit): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
@@ -205,6 +221,7 @@ class MainActivity : Activity() {
         card.addView(text(description, 12, muted, false).apply {
             setPadding(0, dp(7), 0, 0)
         })
+        card.setOnClickListener { action() }
         return card.also {
             it.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -224,10 +241,173 @@ class MainActivity : Activity() {
         listOf("بازار", "نمادها", "صندوق‌ها", "تنظیمات").forEachIndexed { index, label ->
             val item = text(label, 12, if (index == 0) accent else muted, index == 0)
             item.gravity = Gravity.CENTER
+            item.setOnClickListener { if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage() else showComingSoon(label) }
             bar.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
         return bar
     }
+
+    private fun showMarketPage() {
+        currentPage = "market"
+        pageContent.removeAllViews()
+        buildDashboardContent()
+        refreshMarketData()
+    }
+
+    private fun buildDashboardContent() {
+        // Recreate the dashboard by rebuilding the activity content.
+        val old = pageContent
+        old.removeAllViews()
+        old.addView(text("بورس‌نما", 28, primary, true))
+        old.addView(text("برای بازگشت کامل به داشبورد، برنامه را دوباره باز کنید.", 13, muted, false))
+    }
+
+    private fun showSymbolsPage() {
+        currentPage = "symbols"
+        pageContent.removeAllViews()
+        pageContent.addView(text("نمادها و دیده‌بان", 24, primary, true))
+        pageContent.addView(text("نام شرکت یا نماد را جست‌وجو کنید", 13, muted, false))
+        val input = android.widget.EditText(this).apply {
+            hint = "مثلاً فولاد یا فملی"; textSize = 15f; setTextColor(primary); setHintTextColor(muted)
+            setSingleLine(true); gravity = Gravity.RIGHT; setPadding(dp(12), 0, dp(12), 0)
+            background = rounded(surface, dp(12), border)
+        }
+        pageContent.addView(input, LinearLayout.LayoutParams(-1, dp(50)))
+        pageContent.addView(button("جست‌وجوی نماد") { searchSymbols(input.text.toString().trim()) }, LinearLayout.LayoutParams(-1, dp(48)))
+        pageContent.addView(sectionTitle("نتایج جست‌وجو"))
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "symbol_results" }
+        pageContent.addView(results)
+        pageContent.addView(sectionTitle("دیده‌بان من"))
+        val saved = prefs.getStringSet("watchlist", emptySet())?.toList() ?: emptyList()
+        if (saved.isEmpty()) results.addView(text("هنوز نمادی ذخیره نشده است.", 12, muted, false))
+        saved.forEach { sym -> results.addView(clickableInfoCard(sym, "مشاهده جزئیات") { loadSymbol(sym) }) }
+    }
+
+    private fun showComingSoon(title: String) {
+        currentPage = "other"; pageContent.removeAllViews()
+        pageContent.addView(text(title, 22, primary, true))
+        pageContent.addView(text("این بخش در نسخه بعدی فعال می‌شود.", 13, muted, false))
+    }
+
+    private fun searchSymbols(query: String) {
+        if (query.isBlank()) return
+        val box = pageContent.findViewWithTag<LinearLayout>("symbol_results") ?: return
+        box.removeAllViews(); box.addView(text("در حال جست‌وجو...", 12, muted, false))
+        Thread {
+            try {
+                val result = callMcp("search", JSONObject().put("query", query)).optJSONArray("results") ?: JSONArray()
+                runOnUiThread {
+                    if (currentPage != "symbols") return@runOnUiThread
+                    box.removeAllViews()
+                    for (i in 0 until result.length()) {
+                        val item = result.optJSONObject(i) ?: continue
+                        val id = item.optString("id")
+                        if (id.startsWith("symbol:")) box.addView(clickableInfoCard(item.optString("title", id), "نمایش اطلاعات و قیمت") { loadSymbol(id.removePrefix("symbol:")) })
+                    }
+                    if (box.childCount == 0) box.addView(text("نمادی پیدا نشد.", 12, muted, false))
+                }
+            } catch (e: Exception) { runOnUiThread { if (currentPage == "symbols") { box.removeAllViews(); box.addView(text("خطا: " + (e.message ?: "ارتباط ناموفق"), 12, negative, false)) } } }
+        }.start()
+    }
+
+    private fun loadSymbol(symbol: String) {
+        currentPage = "detail"; pageContent.removeAllViews()
+        pageContent.addView(text("در حال دریافت اطلاعات " + symbol + "...", 15, muted, false))
+        Thread {
+            try {
+                val data = callMcp("get_symbol", JSONObject().put("symbol", symbol))
+                runOnUiThread { if (currentPage == "detail") renderSymbol(data) }
+            } catch (e: Exception) { runOnUiThread { pageContent.removeAllViews(); pageContent.addView(text("خطا در دریافت اطلاعات: " + (e.message ?: "نامشخص"), 14, negative, false)) } }
+        }.start()
+    }
+
+    private fun renderSymbol(data: JSONObject) {
+        pageContent.removeAllViews()
+        val symbol = data.optString("symbol")
+        val q = data.optJSONObject("quote") ?: JSONObject()
+        pageContent.addView(text(symbol + " — " + data.optString("companyName"), 20, primary, true))
+        pageContent.addView(text(data.optString("market") + " • " + data.optString("industry"), 12, muted, false))
+        pageContent.addView(sectionTitle("قیمت و معاملات"))
+        val fields = listOf(
+            "آخرین معامله (تومان)" to rialToman(q, "lastTradePriceRial"),
+            "تغییر آخرین معامله" to pct(q, "lastTradeChangePercent"),
+            "قیمت پایانی (تومان)" to rialToman(q, "closingPriceRial"),
+            "تغییر قیمت پایانی" to pct(q, "closingPriceChangePercent"),
+            "بیشترین / کمترین" to (rialToman(q, "dayHighRial") + " / " + rialToman(q, "dayLowRial")),
+            "حجم معاملات" to num(q, "tradeVolumeShares"),
+            "ارزش معاملات (تومان)" to rialToman(q, "tradeValueRial"),
+            "تعداد معاملات" to num(q, "tradeCount"),
+            "EPS" to num(q, "epsRial"), "P/E" to num(q, "pe"),
+            "قدرت خریدار" to num(q, "buyerPower"),
+            "خالص ورود پول حقیقی (میلیارد تومان)" to num(q, "netRealInflowBillionToman"),
+            "سرانه خرید حقیقی (میلیون تومان)" to num(q, "perCapitaRealBuyMillionToman"),
+            "سرانه فروش حقیقی (میلیون تومان)" to num(q, "perCapitaRealSellMillionToman")
+        )
+        fields.forEach { pageContent.addView(detailRow(it.first, it.second)) }
+        val state = when { q.optBoolean("halted") -> "متوقف"; q.optBoolean("isBuyQueue") -> "صف خرید"; q.optBoolean("isSellQueue") -> "صف فروش"; else -> "بدون صف گزارش‌شده" }
+        pageContent.addView(detailRow("وضعیت نماد", state))
+        pageContent.addView(button(if ((prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).contains(symbol)) "حذف از دیده‌بان" else "افزودن به دیده‌بان") {
+            val set = (prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).toMutableSet()
+            if (!set.add(symbol)) set.remove(symbol)
+            prefs.edit().putStringSet("watchlist", set).apply(); renderSymbol(data)
+        }, LinearLayout.LayoutParams(-1, dp(48)))
+        pageContent.addView(button("بازگشت به نمادها") { showSymbolsPage() }, LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(text("منبع: RavIndex • صرفاً جهت اطلاع‌رسانی", 11, muted, false))
+    }
+
+    private fun detailRow(label: String, value: String): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(surface, dp(9), border) }
+        row.addView(text(label, 12, muted, false), LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(text(value, 12, primary, true))
+        row.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) }
+        return row
+    }
+
+    private fun rialToman(obj: JSONObject, key: String) = if (obj.has(key) && !obj.isNull(key)) number(obj.optDouble(key) / 10.0) else "—"
+    private fun num(obj: JSONObject, key: String) = if (obj.has(key) && !obj.isNull(key)) number(obj.optDouble(key)) else "—"
+    private fun pct(obj: JSONObject, key: String) = if (obj.has(key) && !obj.isNull(key)) percent(obj.optDouble(key)) else "—"
+
+    private fun callMcp(name: String, args: JSONObject): JSONObject {
+        val init = mcpPost(JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "initialize")
+            .put("params", JSONObject().put("protocolVersion", "2025-03-26").put("capabilities", JSONObject())
+                .put("clientInfo", JSONObject().put("name", "BourseNama-Android").put("version", "1.1"))), null)
+        val session = init.second
+        mcpPost(JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized"), session)
+        val response = mcpPost(JSONObject().put("jsonrpc", "2.0").put("id", 2).put("method", "tools/call")
+            .put("params", JSONObject().put("name", name).put("arguments", args)), session).first
+        if (response.has("error")) throw IllegalStateException(response.optJSONObject("error")?.optString("message"))
+        val result = response.optJSONObject("result") ?: throw IllegalStateException("پاسخ خالی از RavIndex")
+        if (result.optBoolean("isError")) throw IllegalStateException(result.optJSONArray("content")?.optJSONObject(0)?.optString("text") ?: "خطای منبع")
+        result.optJSONObject("structuredContent")?.let { return it }
+        val txt = result.optJSONArray("content")?.optJSONObject(0)?.optString("text")
+        if (!txt.isNullOrBlank()) return JSONObject(txt)
+        throw IllegalStateException("ساختار پاسخ قابل شناسایی نیست")
+    }
+
+    private fun mcpPost(body: JSONObject, session: String?): Pair<JSONObject, String?> {
+        val conn = (URL("https://mcp.ravindex.workers.dev/").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; connectTimeout = 20000; readTimeout = 30000; doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json, text/event-stream")
+            if (!session.isNullOrBlank()) setRequestProperty("Mcp-Session-Id", session)
+        }
+        try {
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            if (conn.responseCode !in 200..299) throw IllegalStateException("HTTP " + conn.responseCode)
+            val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val sid = conn.getHeaderField("Mcp-Session-Id") ?: session
+            if (raw.isBlank()) return Pair(JSONObject(), sid)
+            val payload = if (raw.contains("data:")) raw.lineSequence().firstOrNull { it.startsWith("data:") }?.removePrefix("data:")?.trim() ?: raw else raw
+            return Pair(JSONObject(payload), sid)
+        } finally { conn.disconnect() }
+    }
+
+    private fun button(label: String, action: () -> Unit) = Button(this).apply {
+        text = label; isAllCaps = false; textSize = 14f; setTextColor(Color.WHITE)
+        background = rounded(accent, dp(12), accent); setOnClickListener { action() }
+    }
+
+    private fun sectionTitle(title: String): TextView = text(title, 18, primary, true).apply { setPadding(0, dp(18), 0, dp(10)) }
 
     private fun refreshMarketData() {
         refreshButton.isEnabled = false
@@ -280,17 +460,9 @@ class MainActivity : Activity() {
         val equalIndex = byName["شاخص کل هم وزن"]
         val farabourseIndex = byName["شاخص کل فرابورس"]
 
-        indexValue.text = mainIndex?.optDouble("value")?.let { number(it) } ?: "—"
-        indexChange.text = mainIndex?.let { percent(it.optDouble("changePercent")) } ?: ""
-        indexChange.setTextColor(changeColor(mainIndex?.optDouble("changePercent") ?: 0.0))
-
-        equalValue.text = equalIndex?.optDouble("value")?.let { number(it) } ?: "—"
-        equalChange.text = equalIndex?.let { percent(it.optDouble("changePercent")) } ?: ""
-        equalChange.setTextColor(changeColor(equalIndex?.optDouble("changePercent") ?: 0.0))
-
-        farabourseValue.text = farabourseIndex?.optDouble("value")?.let { number(it) } ?: "—"
-        farabourseChange.text = farabourseIndex?.let { percent(it.optDouble("changePercent")) } ?: ""
-        farabourseChange.setTextColor(changeColor(farabourseIndex?.optDouble("changePercent") ?: 0.0))
+        setIndexCard(indexValue, indexChange, indexCard, mainIndex)
+        setIndexCard(equalValue, equalChange, equalCard, equalIndex)
+        setIndexCard(farabourseValue, farabourseChange, farabourseCard, farabourseIndex)
 
         val trading = data.optJSONArray("trading")
         val market = (0 until (trading?.length() ?: 0))
