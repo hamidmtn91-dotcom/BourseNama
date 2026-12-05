@@ -12,7 +12,7 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
-    private val background = Color.rgb(12, 18, 27)
+    private val screenBackground = Color.rgb(12, 18, 27)
     private val surface = Color.rgb(25, 34, 47)
     private val border = Color.rgb(48, 62, 80)
     private val accent = Color.rgb(55, 145, 210)
@@ -21,8 +21,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = screenBackground
+        window.navigationBarColor = screenBackground
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         buildScreen()
     }
@@ -30,7 +30,7 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(screenBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = rounded(surface, dp(14), border)
+            screenBackground = rounded(surface, dp(14), border)
         }
         card.addView(text(title, 13, muted, false))
         card.addView(text(value, 23, primary, true).apply {
@@ -125,7 +125,7 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
-            background = rounded(surface, dp(14), border)
+            screenBackground = rounded(surface, dp(14), border)
         }
         card.addView(text(title, 15, primary, true))
         card.addView(text(description, 12, muted, false).apply {
