@@ -139,7 +139,7 @@ def append_history(snapshot):
         "history": points,
     }
     HISTORY_OUTPUT.write_text(
-        json.dumps(history, ensure_ascii=False, separators=(",", ":")) + "\\n",
+        json.dumps(history, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
     print(f"History observations stored: {len(points)}")
