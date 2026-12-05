@@ -128,6 +128,7 @@ class MainActivity : Activity() {
 
         content.addView(sectionTitle("دسترسی سریع"))
         content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
+        content.addView(clickableInfoCard("نمودار و تاریخچه شاخص‌ها", "روند ثبت‌شده شاخص کل، هم‌وزن و فرابورس") { showHistoryPage() })
         content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
         content.addView(clickableInfoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها") { showComingSoon("اطلاعیه‌های کدال") })
 
@@ -496,6 +497,97 @@ class MainActivity : Activity() {
 
     private fun optionalPercent(obj: JSONObject, key: String): String =
         if (obj.has(key) && !obj.isNull(key)) percent(obj.optDouble(key)) else "—"
+
+
+    private fun showHistoryPage() {
+        currentPage = "history"
+        pageContent.removeAllViews()
+        pageContent.addView(text("نمودار و تاریخچه شاخص‌ها", 22, primary, true))
+        pageContent.addView(text("نمودارها بر اساس سوابق واقعی ذخیره‌شده ساخته می‌شوند.", 12, muted, false)
+            .apply { setPadding(0, dp(6), 0, dp(12)) })
+        val status = text("در حال دریافت سوابق بازار...", 13, muted, false)
+        pageContent.addView(status)
+        Thread {
+            try {
+                val url = "https://raw.githubusercontent.com/hamidmtn91-dotcom/BourseNama/main/data/market-history.json"
+                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"; connectTimeout = 15000; readTimeout = 20000
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val raw = try {
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
+                    connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } finally { connection.disconnect() }
+                val history = JSONObject(raw)
+                val points = history.optJSONArray("history") ?: JSONArray()
+                runOnUiThread {
+                    if (currentPage != "history") return@runOnUiThread
+                    pageContent.removeAllViews()
+                    pageContent.addView(text("نمودار و تاریخچه شاخص‌ها", 22, primary, true))
+                    pageContent.addView(text("تعداد مشاهدات ثبت‌شده: ${points.length()}", 12, muted, false)
+                        .apply { setPadding(0, dp(6), 0, dp(10)) })
+                    val definitions = listOf(
+                        "شاخص کل بورس" to "شاخص کل",
+                        "شاخص کل هم وزن" to "شاخص هم‌وزن",
+                        "شاخص کل فرابورس" to "شاخص فرابورس"
+                    )
+                    definitions.forEach { (key, label) ->
+                        val values = ArrayList<Float>()
+                        var latest = "—"
+                        var latestDate = "—"
+                        for (i in 0 until points.length()) {
+                            val point = points.optJSONObject(i) ?: continue
+                            val indices = point.optJSONArray("indices") ?: continue
+                            for (j in 0 until indices.length()) {
+                                val item = indices.optJSONObject(j) ?: continue
+                                if (item.optString("name") == key && item.has("value")) {
+                                    val value = item.optDouble("value")
+                                    if (value.isFinite()) values.add(value.toFloat())
+                                    latest = number(value)
+                                    latestDate = point.optString("sessionDateJalali",
+                                        point.optString("sessionDate", "—"))
+                                    break
+                                }
+                            }
+                        }
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(13), dp(12), dp(13), dp(12))
+                            background = rounded(surface, dp(13), border)
+                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                                bottomMargin = dp(10)
+                            }
+                        }
+                        card.addView(text(label, 15, primary, true))
+                        card.addView(text("آخرین مقدار: $latest", 13, muted, false)
+                            .apply { setPadding(0, dp(5), 0, dp(3)) })
+                        card.addView(MarketHistoryChartView(this, values).apply {
+                            layoutParams = LinearLayout.LayoutParams(-1, dp(150))
+                        })
+                        card.addView(text("آخرین تاریخ ثبت‌شده: $latestDate", 10, muted, false))
+                        pageContent.addView(card)
+                    }
+                    if (points.length() < 2) {
+                        pageContent.addView(text(
+                            "فعلاً فقط یک مشاهده ثبت شده است. با اجرای به‌روزرسانی‌های بعدی، نمودار به‌تدریج روند تغییرات را نشان می‌دهد.",
+                            12, muted, false
+                        ).apply { setPadding(0, dp(4), 0, dp(10)) })
+                    }
+                    pageContent.addView(button("بازگشت به بازار") { showMarketPage() },
+                        LinearLayout.LayoutParams(-1, dp(46)))
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (currentPage == "history") {
+                        pageContent.removeAllViews()
+                        pageContent.addView(text("دریافت تاریخچه ناموفق بود: ${e.message ?: "خطای ارتباط"}", 13, negative, false))
+                        pageContent.addView(button("تلاش دوباره") { showHistoryPage() },
+                            LinearLayout.LayoutParams(-1, dp(46)))
+                    }
+                }
+            }
+        }.start()
+    }
 
     private fun showComingSoon(title: String) {
         currentPage = "other"; pageContent.removeAllViews()
