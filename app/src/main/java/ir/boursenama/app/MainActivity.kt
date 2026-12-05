@@ -743,9 +743,10 @@ class MainActivity : Activity() {
                     requestMethod = "GET"
                     connectTimeout = 15000
                     readTimeout = 20000
+                    setRequestProperty("Accept", "application/json")
                     setRequestProperty("Cache-Control", "no-cache")
                 }
-                val raw = try {
+                val rawJson = try {
                     if (connection.responseCode !in 200..299) {
                         throw IllegalStateException("HTTP ${connection.responseCode}")
                     }
@@ -753,8 +754,8 @@ class MainActivity : Activity() {
                 } finally {
                     connection.disconnect()
                 }
-                val snapshot = JSONObject(raw)
-                prefs.edit().putString("last_json", raw).apply()
+                val snapshot = JSONObject(rawJson)
+                prefs.edit().putString("last_json", rawJson).apply()
                 runOnUiThread {
                     if (currentPage == "industries") renderIndustries(snapshot)
                 }
@@ -779,26 +780,18 @@ class MainActivity : Activity() {
             11, muted, false
         ).apply { setPadding(0, dp(5), 0, dp(12)) })
 
-        addIndustryRanking(
-            "بیشترین ورود پول حقیقی",
-            industries.optJSONArray("mostRealMoneyIn"),
-            true
-        )
-        addIndustryRanking(
-            "بیشترین خروج پول حقیقی",
-            industries.optJSONArray("mostRealMoneyOut"),
-            false
-        )
+        addIndustryRanking("بیشترین ورود پول حقیقی", industries.optJSONArray("mostRealMoneyIn"))
+        addIndustryRanking("بیشترین خروج پول حقیقی", industries.optJSONArray("mostRealMoneyOut"))
 
         pageContent.addView(text(
-            "مقادیر بر اساس داده منتشرشده توسط RavIndex هستند. مثبت به معنی ورود خالص و منفی به معنی خروج خالص پول حقیقی است.",
+            "مقادیر از داده منتشرشده توسط RavIndex دریافت شده‌اند؛ مثبت به معنی ورود خالص و منفی به معنی خروج خالص پول حقیقی است.",
             11, muted, false
         ).apply { setPadding(0, dp(8), 0, dp(10)) })
         pageContent.addView(button("بازگشت به بازار") { showMarketPage() },
             LinearLayout.LayoutParams(-1, dp(46)))
     }
 
-    private fun addIndustryRanking(title: String, items: JSONArray?, isInflow: Boolean) {
+    private fun addIndustryRanking(title: String, items: JSONArray?) {
         pageContent.addView(sectionTitle(title))
         if (items == null || items.length() == 0) {
             pageContent.addView(text("اطلاعاتی برای این بخش دریافت نشد.", 12, muted, false))
@@ -809,7 +802,11 @@ class MainActivity : Activity() {
             val name = item.optString("industry", "صنعت نامشخص")
             val value = item.optDouble("netRealInflowBillionToman", Double.NaN)
             if (!value.isFinite()) continue
-            val color = if (value > 0) positive else if (value < 0) negative else muted
+            val color = when {
+                value > 0 -> positive
+                value < 0 -> negative
+                else -> muted
+            }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -821,8 +818,7 @@ class MainActivity : Activity() {
             }
             row.addView(text("${i + 1}. $name", 12, primary, true),
                 LinearLayout.LayoutParams(0, -2, 1f))
-            val flowLabel = if (value > 0) "+" else ""
-            row.addView(text("$flowLabel${number(value)}", 12, color, true))
+            row.addView(text((if (value > 0) "+" else "") + number(value), 12, color, true))
             pageContent.addView(row)
         }
     }
@@ -1073,3 +1069,8 @@ class MainActivity : Activity() {
             setColor(color)
             cornerRadius = radius.toFloat()
             setStroke(dp(1), stroke)
+        }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+}
