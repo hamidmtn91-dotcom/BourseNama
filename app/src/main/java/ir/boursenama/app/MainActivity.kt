@@ -128,7 +128,7 @@ class MainActivity : Activity() {
 
         content.addView(sectionTitle("دسترسی سریع"))
         content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
-        content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت و خالص ارزش دارایی‌ها") { showComingSoon("صندوق‌ها") })
+        content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
         content.addView(clickableInfoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها") { showComingSoon("اطلاعیه‌های کدال") })
 
         content.addView(text(
@@ -242,7 +242,7 @@ class MainActivity : Activity() {
         listOf("بازار", "نمادها", "صندوق‌ها", "تنظیمات").forEachIndexed { index, label ->
             val item = text(label, 12, if (index == 0) accent else muted, index == 0)
             item.gravity = Gravity.CENTER
-            item.setOnClickListener { if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage() else showComingSoon(label) }
+            item.setOnClickListener { if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage() else if (index == 2) showFundsPage() else showComingSoon(label) }
             bar.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
         return bar
@@ -347,6 +347,155 @@ class MainActivity : Activity() {
             }.start()
         }
     }
+
+    private fun showFundsPage(group: String = "gold") {
+        currentPage = "funds"
+        pageContent.removeAllViews()
+        pageContent.addView(text("صندوق‌های سرمایه‌گذاری", 23, primary, true))
+        pageContent.addView(text("قیمت، NAV، حباب و بازده دوره‌ای • منبع: RavIndex", 12, muted, false))
+        val groups = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val choices = listOf(
+            "gold" to "طلا", "fixedIncome" to "درآمد ثابت",
+            "equity" to "سهامی", "leveraged" to "اهرمـی",
+            "silver" to "نقره", "other" to "سایر"
+        )
+        choices.forEach { (key, title) ->
+            val b = Button(this).apply {
+                text = title
+                isAllCaps = false
+                textSize = 11f
+                setTextColor(if (key == group) Color.WHITE else muted)
+                background = rounded(if (key == group) accent else surface, dp(10), border)
+                setOnClickListener { showFundsPage(key) }
+            }
+            groups.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                marginEnd = dp(3); marginStart = dp(3)
+            })
+        }
+        pageContent.addView(groups)
+        pageContent.addView(button("به‌روزرسانی فهرست صندوق‌ها") { loadFunds(group) },
+            LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(sectionTitle("فهرست صندوق‌ها"))
+        val results = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "fund_results"
+        }
+        pageContent.addView(results)
+        loadFunds(group)
+    }
+
+    private fun loadFunds(group: String) {
+        val box = pageContent.findViewWithTag<LinearLayout>("fund_results") ?: return
+        box.removeAllViews()
+        box.addView(text("در حال دریافت فهرست صندوق‌ها...", 13, muted, false))
+        Thread {
+            try {
+                val response = callMcp("list_funds",
+                    JSONObject().put("group", group).put("sort_by", "return_month")
+                        .put("order", "desc").put("limit", 40))
+                runOnUiThread {
+                    if (currentPage == "funds") renderFunds(response, group)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (currentPage == "funds") {
+                        box.removeAllViews()
+                        box.addView(text("دریافت فهرست صندوق‌ها ناموفق بود: " +
+                            (e.message ?: "خطای ارتباط"), 13, negative, false))
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun renderFunds(response: JSONObject, group: String) {
+        val box = pageContent.findViewWithTag<LinearLayout>("fund_results") ?: return
+        box.removeAllViews()
+        val funds = response.optJSONArray("funds") ?: JSONArray()
+        if (funds.length() == 0) {
+            box.addView(text("برای این گروه صندوقی دریافت نشد.", 13, muted, false))
+            return
+        }
+        val asOf = response.optString("returnsAsOfJalali", "")
+        box.addView(text("تعداد: ${response.optInt("matchedCount", funds.length())}  •  تاریخ داده: $asOf",
+            11, muted, false).apply { setPadding(0, 0, 0, dp(8)) })
+        for (i in 0 until funds.length()) {
+            val fund = funds.optJSONObject(i) ?: continue
+            val symbol = fund.optString("symbol", "—")
+            val dayChange = fund.optDouble("dayChangePercent", 0.0)
+            val cardColor = when {
+                dayChange > 0 -> Color.rgb(22, 57, 48)
+                dayChange < 0 -> Color.rgb(63, 39, 45)
+                else -> surface
+            }
+            val edge = changeColor(dayChange)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13), dp(12), dp(13), dp(12))
+                background = rounded(cardColor, dp(13), edge)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(8)
+                }
+                setOnClickListener { showFundDetail(fund, group) }
+            }
+            card.addView(text("$symbol  •  ${fund.optString("name", "")}", 14, primary, true))
+            card.addView(text(
+                "قیمت: ${rialToToman(fund.optDouble("priceRial"))} تومان   |   NAV: ${rialToToman(fund.optDouble("navRial"))} تومان",
+                12, primary, false
+            ).apply { setPadding(0, dp(7), 0, 0) })
+            val returns = fund.optJSONObject("returnsPercent") ?: JSONObject()
+            card.addView(text(
+                "تغییر روزانه: ${percent(dayChange)}   •   حباب: ${percent(fund.optDouble("bubblePercent"))}",
+                12, changeColor(dayChange), true
+            ).apply { setPadding(0, dp(6), 0, 0) })
+            card.addView(text(
+                "بازده ماهانه: ${optionalPercent(returns, "month")}   •   سه‌ماهه: ${optionalPercent(returns, "threeMonths")}",
+                11, muted, false
+            ).apply { setPadding(0, dp(5), 0, 0) })
+            box.addView(card)
+        }
+    }
+
+    private fun showFundDetail(fund: JSONObject, group: String) {
+        currentPage = "fund_detail"
+        pageContent.removeAllViews()
+        val symbol = fund.optString("symbol", "—")
+        pageContent.addView(text(symbol, 23, primary, true))
+        pageContent.addView(text(fund.optString("name", ""), 13, muted, false))
+        pageContent.addView(sectionTitle("اطلاعات صندوق"))
+        val rows = listOf(
+            "قیمت پایانی" to "${rialToToman(fund.optDouble("priceRial"))} تومان",
+            "خالص ارزش دارایی (NAV)" to "${rialToToman(fund.optDouble("navRial"))} تومان",
+            "حباب" to percent(fund.optDouble("bubblePercent")),
+            "تغییر روزانه" to percent(fund.optDouble("dayChangePercent")),
+            "ارزش خالص دارایی‌ها" to rialToToman(fund.optDouble("netAssetRial")) + " تومان",
+            "ورود پول حقیقی هفتگی" to rialToToman(fund.optJSONObject("realMoneyInflowRial")?.optDouble("week") ?: 0.0) + " تومان",
+            "ورود پول حقیقی ماهانه" to rialToToman(fund.optJSONObject("realMoneyInflowRial")?.optDouble("month") ?: 0.0) + " تومان",
+            "تاریخ آخرین معامله" to fund.optString("lastTradeDateJalali", "—"),
+            "تاریخ NAV" to fund.optString("navDateJalali", "—")
+        )
+        rows.forEach { pageContent.addView(detailRow(it.first, it.second)) }
+        val returns = fund.optJSONObject("returnsPercent") ?: JSONObject()
+        pageContent.addView(sectionTitle("بازده دوره‌ای"))
+        listOf(
+            "هفتگی" to "week", "ماهانه" to "month", "سه‌ماهه" to "threeMonths",
+            "شش‌ماهه" to "sixMonths", "یک‌ساله" to "year"
+        ).forEach { (label, key) ->
+            pageContent.addView(detailRow(label, optionalPercent(returns, key)))
+        }
+        pageContent.addView(button("بازگشت به فهرست صندوق‌ها") { showFundsPage(group) },
+            LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(text("اطلاعات صرفاً جهت اطلاع‌رسانی است و توصیه خرید یا فروش نیست.",
+            11, muted, false).apply { setPadding(0, dp(10), 0, 0) })
+    }
+
+    private fun rialToToman(value: Double): String = number(value / 10.0)
+
+    private fun optionalPercent(obj: JSONObject, key: String): String =
+        if (obj.has(key) && !obj.isNull(key)) percent(obj.optDouble(key)) else "—"
 
     private fun showComingSoon(title: String) {
         currentPage = "other"; pageContent.removeAllViews()
