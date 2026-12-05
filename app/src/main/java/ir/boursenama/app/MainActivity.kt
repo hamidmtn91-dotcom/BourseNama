@@ -132,6 +132,7 @@ class MainActivity : Activity() {
         content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
         content.addView(clickableInfoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها") { showComingSoon("اطلاعیه‌های کدال") })
         content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
+        content.addView(clickableInfoCard("صف‌های خرید و فروش", "صف خرید، صف فروش و ورود پول حقیقی نمادها") { showRankingsPage("buy-queue") })
 
         content.addView(text(
             "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
@@ -828,6 +829,103 @@ class MainActivity : Activity() {
         pageContent.addView(text("دریافت اطلاعات صنایع ناموفق بود: $message", 13, negative, false))
         pageContent.addView(button("تلاش دوباره") { showIndustriesPage() },
             LinearLayout.LayoutParams(-1, dp(46)))
+    }
+
+
+    private fun showRankingsPage(initialList: String = "buy-queue") {
+        currentPage = "rankings"
+        pageContent.removeAllViews()
+        pageContent.addView(text("رتبه‌بندی و صف‌های بازار", 22, primary, true))
+        pageContent.addView(text("فهرست نمادها بر اساس آخرین داده ثبت‌شده در RavIndex", 12, muted, false).apply {
+            setPadding(0, dp(5), 0, dp(12))
+        })
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val choices = listOf("buy-queue" to "صف خرید", "sell-queue" to "صف فروش", "top-real-inflow" to "ورود پول حقیقی")
+        choices.forEach { choice ->
+            val tab = button(choice.second) { loadMarketRanking(choice.first) }
+            tabs.addView(tab, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                marginEnd = dp(3); marginStart = dp(3)
+            })
+        }
+        pageContent.addView(tabs)
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "ranking_results" }
+        pageContent.addView(results)
+        pageContent.addView(text("قیمت‌ها از ریال به تومان تبدیل شده‌اند. ارزش معاملات و ورود پول با واحد میلیارد تومان نمایش داده می‌شوند.", 10, muted, false).apply {
+            setPadding(0, dp(10), 0, dp(8))
+        })
+        pageContent.addView(button("بازگشت به بازار") { buildScreen(); refreshMarketData() },
+            LinearLayout.LayoutParams(-1, dp(44)))
+        loadMarketRanking(initialList)
+    }
+
+    private fun loadMarketRanking(list: String) {
+        val box = pageContent.findViewWithTag<LinearLayout>("ranking_results") ?: return
+        box.removeAllViews()
+        box.addView(text("در حال دریافت فهرست بازار...", 13, muted, false).apply {
+            setPadding(0, dp(12), 0, dp(12))
+        })
+        Thread {
+            try {
+                val data = callMcp("get_market_ranking", JSONObject().put("list", list).put("limit", 30))
+                runOnUiThread { if (currentPage == "rankings") renderMarketRanking(data) }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (currentPage == "rankings") {
+                        box.removeAllViews()
+                        box.addView(text("دریافت فهرست ناموفق بود: " + (e.message ?: "خطای ارتباط"), 12, negative, false))
+                        box.addView(button("تلاش دوباره") { loadMarketRanking(list) })
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun renderMarketRanking(data: JSONObject) {
+        val box = pageContent.findViewWithTag<LinearLayout>("ranking_results") ?: return
+        box.removeAllViews()
+        val title = data.optString("title", "رتبه‌بندی بازار")
+        val date = data.optString("sessionDateJalali", data.optString("sessionDate", ""))
+        box.addView(text(title + if (date.isNotBlank()) " • $date" else "", 15, primary, true).apply {
+            setPadding(0, dp(12), 0, dp(8))
+        })
+        val symbols = data.optJSONArray("symbols") ?: JSONArray()
+        if (symbols.length() == 0) {
+            box.addView(text("در این فهرست داده‌ای ثبت نشده است.", 12, muted, false))
+            return
+        }
+        for (i in 0 until symbols.length()) {
+            val item = symbols.optJSONObject(i) ?: continue
+            val ticker = item.optString("symbol", "—")
+            val company = item.optString("companyName", "")
+            val change = if (item.has("lastTradeChangePercent") && !item.isNull("lastTradeChangePercent")) item.optDouble("lastTradeChangePercent") else Double.NaN
+            val price = if (item.has("lastTradePriceRial") && !item.isNull("lastTradePriceRial")) number(item.optDouble("lastTradePriceRial") / 10.0) + " تومان" else "—"
+            val value = if (item.has("tradeValueRial") && !item.isNull("tradeValueRial")) number(item.optDouble("tradeValueRial") / 10_000_000_000.0) + " میلیارد تومان" else "—"
+            val inflowValue = if (item.has("netRealInflowBillionToman") && !item.isNull("netRealInflowBillionToman")) item.optDouble("netRealInflowBillionToman") else Double.NaN
+            val inflow = if (inflowValue.isNaN()) "—" else number(inflowValue) + " میلیارد تومان"
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(11), dp(12), dp(11))
+                background = rounded(surface, dp(11), border)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+            }
+            val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            top.addView(text("${i + 1}. $ticker", 15, primary, true), LinearLayout.LayoutParams(0, -2, 1f))
+            top.addView(text(if (change.isNaN()) "—" else percent(change), 13, if (change.isNaN()) muted else changeColor(change), true))
+            card.addView(top)
+            if (company.isNotBlank()) card.addView(text(company, 11, muted, false).apply { setPadding(0, dp(4), 0, dp(7)) })
+            card.addView(text("آخرین معامله: $price", 12, primary, false))
+            card.addView(text("ارزش معاملات: $value", 11, muted, false).apply { setPadding(0, dp(3), 0, 0) })
+            card.addView(text("خالص ورود پول حقیقی: $inflow", 11,
+                if (inflowValue.isNaN()) muted else if (inflowValue >= 0) positive else negative, true
+            ).apply { setPadding(0, dp(3), 0, 0) })
+            card.setOnClickListener { loadSymbol(ticker) }
+            box.addView(card)
+        }
+        box.addView(text("منبع: ${data.optString("source", "RavIndex")} • زمان بروزرسانی: ${data.optString("updatedAt", "—")}", 10, muted, false))
+        box.addView(text(data.optString("note", "اطلاعات صرفاً جهت اطلاع‌رسانی است."), 10, muted, false).apply { setPadding(0, dp(5), 0, 0) })
     }
 
     private fun showComingSoon(title: String) {
