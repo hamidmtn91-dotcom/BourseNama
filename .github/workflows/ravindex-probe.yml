@@ -1,0 +1,27 @@
+name: RavIndex MCP Connectivity Probe
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1-5"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Discover read-only MCP tools
+        env:
+          RAVINDEX_MCP_URL: https://mcp.ravindex.workers.dev/
+        run: python scripts/probe_ravindex_mcp.py
