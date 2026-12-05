@@ -35,5 +35,5 @@ if "error" in init: raise RuntimeError(init["error"])
 post({"jsonrpc":"2.0","method":"notifications/initialized"},sid,False)
 listed,_=post({"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}},sid)
 for tool in listed.get("result",{}).get("tools",[]):
-    if tool.get("name") in ("search","get_symbol","list_funds"):
+    if tool.get("name") in ("search","get_symbol","list_funds","get_market_ranking"):
         print("\n"+tool["name"]+"\n"+json.dumps(tool.get("inputSchema",{}),ensure_ascii=False,indent=2))
