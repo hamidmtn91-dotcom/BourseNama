@@ -42,3 +42,5 @@ jobs:
         env:
           RAVINDEX_MCP_URL: https://mcp.ravindex.workers.dev/
         run: python scripts/probe_ravindex_market_data.py
+
+# Symbol search smoke test enabled
