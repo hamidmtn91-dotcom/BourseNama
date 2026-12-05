@@ -645,6 +645,70 @@ class MainActivity : Activity() {
             ))
             pageContent.addView(card)
         }
+
+        // Aggregate the rolling daily money-flow arrays by date so repeated
+        // snapshots do not duplicate the same trading day.
+        val flowByDate = linkedMapOf<String, JSONObject>()
+        for (i in 0 until points.length()) {
+            val point = points.optJSONObject(i) ?: continue
+            val dailyFlows = point.optJSONArray("sharesRealMoneyByDay") ?: continue
+            for (j in 0 until dailyFlows.length()) {
+                val flow = dailyFlows.optJSONObject(j) ?: continue
+                val date = flow.optString("date")
+                if (date.isNotBlank()) flowByDate[date] = flow
+            }
+        }
+        val flowLimit = when (selectedRange) {
+            "session" -> 1
+            "week" -> 7
+            "month" -> 30
+            else -> 90
+        }
+        val flowPoints = flowByDate.values.toList().takeLast(flowLimit).mapNotNull { flow ->
+            val value = flow.optDouble("netRealInflowBillionToman", Double.NaN)
+            if (!value.isFinite()) null else Pair(
+                flow.optString("dateJalali", flow.optString("date", "—")),
+                value.toFloat()
+            )
+        }
+        val flowCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            background = rounded(surface, dp(13), border)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            }
+        }
+        flowCard.addView(text("ورود و خروج پول حقیقی", 15, primary, true))
+        flowCard.addView(text(
+            "واحد: میلیارد تومان • مثبت: ورود پول • منفی: خروج پول",
+            10, muted, false
+        ).apply { setPadding(0, dp(4), 0, dp(7)) })
+        flowCard.addView(MoneyFlowChartView(this, flowPoints).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(155))
+        })
+        if (flowPoints.isNotEmpty()) {
+            val latestFlow = flowPoints.last()
+            val flowColor = if (latestFlow.second > 0f) positive
+                else if (latestFlow.second < 0f) negative else muted
+            val flowLabel = if (latestFlow.second > 0f) "ورود پول"
+                else if (latestFlow.second < 0f) "خروج پول" else "بدون تغییر"
+            flowCard.addView(text(
+                "آخرین روز: ${latestFlow.first} • $flowLabel: ${number(kotlin.math.abs(latestFlow.second).toDouble())} میلیارد تومان",
+                11, flowColor, true
+            ).apply { setPadding(0, dp(6), 0, dp(2)) })
+            flowCard.addView(text(
+                "تعداد روزهای نمایش‌داده‌شده: ${flowPoints.size}",
+                10, muted, false
+            ))
+        } else {
+            flowCard.addView(text(
+                "هنوز داده‌ای برای ورود و خروج پول حقیقی دریافت نشده است.",
+                11, muted, false
+            ))
+        }
+        pageContent.addView(flowCard)
+
         if (points.length() < 2) {
             pageContent.addView(text(
                 "هنوز فقط یک مشاهده ثبت شده است. با اجرای دریافت‌های دوره‌ای، نمودارها به‌تدریج کامل می‌شوند.",
