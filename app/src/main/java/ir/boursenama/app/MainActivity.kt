@@ -130,7 +130,6 @@ class MainActivity : Activity() {
         content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
         content.addView(clickableInfoCard("نمودار و تاریخچه شاخص‌ها", "روند ثبت‌شده شاخص کل، هم‌وزن و فرابورس") { showHistoryPage() })
         content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
-        content.addView(clickableInfoCard("اطلاعیه‌های کدال", "دسترسی به اطلاعیه‌ها و گزارش‌های شرکت‌ها") { showComingSoon("اطلاعیه‌های کدال") })
         content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
         content.addView(clickableInfoCard("صف‌های خرید و فروش", "صف خرید، صف فروش و ورود پول حقیقی نمادها") { showRankingsPage("buy-queue") })
 
@@ -351,7 +350,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showFundsPage(group: String = "gold") {
+    private fun showFundsPage(group: String = "gold", sortBy: String = "return_month") {
         currentPage = "funds"
         pageContent.removeAllViews()
         pageContent.addView(text("صندوق‌های سرمایه‌گذاری", 23, primary, true))
@@ -372,14 +371,35 @@ class MainActivity : Activity() {
                 textSize = 11f
                 setTextColor(if (key == group) Color.WHITE else muted)
                 background = rounded(if (key == group) accent else surface, dp(10), border)
-                setOnClickListener { showFundsPage(key) }
+                setOnClickListener { showFundsPage(key, sortBy) }
             }
             groups.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
                 marginEnd = dp(3); marginStart = dp(3)
             })
         }
         pageContent.addView(groups)
-        pageContent.addView(button("به‌روزرسانی فهرست صندوق‌ها") { loadFunds(group) },
+        pageContent.addView(sectionTitle("مرتب‌سازی فهرست"))
+        val sortRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        listOf(
+            "return_month" to "بیشترین بازده ماهانه",
+            "bubble" to "کمترین حباب"
+        ).forEach { (key, label) ->
+            sortRow.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                textSize = 11f
+                setTextColor(if (key == sortBy) Color.WHITE else muted)
+                background = rounded(if (key == sortBy) accent else surface, dp(10), border)
+                setOnClickListener { showFundsPage(group, key) }
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                marginStart = dp(3); marginEnd = dp(3)
+            })
+        }
+        pageContent.addView(sortRow)
+        pageContent.addView(button("به‌روزرسانی فهرست صندوق‌ها") { loadFunds(group, sortBy) },
             LinearLayout.LayoutParams(-1, dp(46)))
         pageContent.addView(sectionTitle("فهرست صندوق‌ها"))
         val results = LinearLayout(this).apply {
@@ -387,18 +407,18 @@ class MainActivity : Activity() {
             tag = "fund_results"
         }
         pageContent.addView(results)
-        loadFunds(group)
+        loadFunds(group, sortBy)
     }
 
-    private fun loadFunds(group: String) {
+    private fun loadFunds(group: String, sortBy: String = "return_month") {
         val box = pageContent.findViewWithTag<LinearLayout>("fund_results") ?: return
         box.removeAllViews()
         box.addView(text("در حال دریافت فهرست صندوق‌ها...", 13, muted, false))
         Thread {
             try {
                 val response = callMcp("list_funds",
-                    JSONObject().put("group", group).put("sort_by", "return_month")
-                        .put("order", "desc").put("limit", 40))
+                    JSONObject().put("group", group).put("sort_by", sortBy)
+                        .put("order", if (sortBy == "bubble") "asc" else "desc").put("limit", 40))
                 runOnUiThread {
                     if (currentPage == "funds") renderFunds(response, group)
                 }
