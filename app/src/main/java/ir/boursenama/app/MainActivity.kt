@@ -52,7 +52,16 @@ class MainActivity : Activity() {
     private lateinit var equalCard: View
     private lateinit var farabourseCard: View
     private lateinit var pageContent: LinearLayout
-    private var currentPage = "market"
+    private val pageHistory = java.util.ArrayDeque<String>()
+    private var restoringPage = false
+    private var currentPage: String = "market"
+        set(value) {
+            if (field != value && !restoringPage) {
+                pageHistory.addLast(field)
+                while (pageHistory.size > 20) pageHistory.removeFirst()
+            }
+            field = value
+        }
     private lateinit var tradeValue: TextView
     private lateinit var tradeValueDetail: TextView
     private lateinit var tradeVolume: TextView
@@ -74,6 +83,40 @@ class MainActivity : Activity() {
             runCatching { applySnapshot(JSONObject(it), offline = true) }
         }
         if (prefs.getBoolean("auto_refresh_on_open", true)) refreshMarketData()
+    }
+
+    override fun onBackPressed() {
+        // Dialogs keep their native Back behavior. For app pages, restore the
+        // previous screen instead of letting Android finish the Activity.
+        if (pageHistory.isEmpty()) {
+            if (currentPage != "market") {
+                showMarketPage()
+            } else {
+                super.onBackPressed()
+            }
+            return
+        }
+
+        val destination = pageHistory.removeLast()
+        restoringPage = true
+        try {
+            when (destination) {
+                "market" -> showMarketPage()
+                "symbols" -> showSymbolsPage()
+                "funds", "fund_detail" -> showFundsPage()
+                "settings" -> showSettingsPage()
+                "history" -> showHistoryPage()
+                "industries" -> showIndustriesPage()
+                "rankings" -> showRankingsPage()
+                "portfolio" -> showPortfolioPage()
+                "currency_board" -> showCurrencyBoardPage()
+                "alerts" -> showPriceAlertsPage()
+                else -> showMarketPage()
+            }
+        } finally {
+            restoringPage = false
+        }
+        updateBottomBarSelection()
     }
 
     private fun buildScreen() {
@@ -372,7 +415,7 @@ class MainActivity : Activity() {
         visit(root)
     }
 
-    private fun showMarketPage() { recreate() }
+    private fun showMarketPage() { currentPage = "market"; buildScreen(); updateBottomBarSelection(); refreshMarketData() }
 
     private fun showSymbolsPage() {
         currentPage = "symbols"
