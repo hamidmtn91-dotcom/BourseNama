@@ -80,6 +80,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(screenBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            // Keep the bottom navigation above Android's gesture/navigation area.
+            setPadding(0, 0, 0, dp(26))
         }
 
         val scroll = ScrollView(this)
@@ -91,15 +93,24 @@ class MainActivity : Activity() {
 
         val brandHeader = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
             background = rounded(Color.rgb(25, 34, 47), dp(22), Color.rgb(111, 91, 59))
             elevation = dp(3).toFloat()
         }
-        brandHeader.addView(text("بورس‌نما", 31, primary, true))
+        brandHeader.addView(text("بورس‌نما", 31, primary, true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        })
         brandHeader.addView(text("مرکز هوشمند رصد بازار سرمایه ایران", 14, muted, false).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
             setPadding(0, dp(5), 0, dp(8))
         })
-        brandHeader.addView(text("PREMIUM MARKET MONITOR  •  IRAN", 10, accent, true))
+        brandHeader.addView(text("PREMIUM MARKET MONITOR  •  IRAN", 10, accent, true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        })
         content.addView(brandHeader, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(14)
         })
@@ -170,7 +181,13 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        root.addView(bottomBar())
+        root.addView(bottomBar(), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(78)
+        ).apply {
+            leftMargin = dp(4)
+            rightMargin = dp(4)
+            bottomMargin = dp(4)
+        })
         setContentView(root)
     }
 
@@ -301,14 +318,16 @@ class MainActivity : Activity() {
                     else if (index == 2) showFundsPage() else showSettingsPage()
                 }
             }
-            item.addView(text(icons[index], 19, if (active) accent else muted, true).apply {
+            item.addView(text(icons[index], 21, if (active) accent else muted, true).apply {
                 gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
             })
-            item.addView(text(label, 11, if (active) accent else muted, active).apply {
+            item.addView(text(label, 13, if (active) accent else muted, active).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, dp(2), 0, 0)
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                setPadding(0, dp(3), 0, 0)
             })
-            bar.addView(item, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
                 marginStart = dp(3); marginEnd = dp(3)
             })
         }
