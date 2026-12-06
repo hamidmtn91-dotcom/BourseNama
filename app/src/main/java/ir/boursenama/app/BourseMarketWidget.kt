@@ -40,9 +40,9 @@ class BourseMarketWidget : AppWidgetProvider() {
                 .mapNotNull { indices?.optJSONObject(it) }
                 .associateBy { it.optString("name") }
 
-            setIndex(views, "widget_index_value", "widget_index_change", byName["شاخص کل بورس"])
-            setIndex(views, "widget_equal_value", "widget_equal_change", byName["شاخص کل هم وزن"])
-            setIndex(views, "widget_fara_value", "widget_fara_change", byName["شاخص کل فرابورس"])
+            setIndex(views, R.id.widget_index_value, R.id.widget_index_change, byName["شاخص کل بورس"])
+            setIndex(views, R.id.widget_equal_value, R.id.widget_equal_change, byName["شاخص کل هم وزن"])
+            setIndex(views, R.id.widget_fara_value, R.id.widget_fara_change, byName["شاخص کل فرابورس"])
 
             val date = snapshot?.optString("sessionDateJalali", "").orEmpty()
             val earlier = data?.optBoolean("fromEarlierSession", false) == true
@@ -67,8 +67,8 @@ class BourseMarketWidget : AppWidgetProvider() {
 
         private fun setIndex(
             views: RemoteViews,
-            valueId: String,
-            changeId: String,
+            valueId: Int,
+            changeId: Int,
             item: JSONObject?
         ) {
             if (item == null || !item.has("value")) {
