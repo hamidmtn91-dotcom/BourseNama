@@ -270,25 +270,55 @@ class MainActivity : Activity() {
         val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "symbol_results" }
         pageContent.addView(results)
         pageContent.addView(sectionTitle("دیده‌بان من"))
+        val sortRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        listOf("alphabetical" to "الفبایی", "gainers" to "بیشترین رشد", "losers" to "بیشترین افت").forEach { (key, label) ->
+            sortRow.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                textSize = 10f
+                val selected = prefs.getString("watchlist_sort", "alphabetical") == key
+                setTextColor(if (selected) Color.WHITE else muted)
+                background = rounded(if (selected) accent else surface, dp(9), border)
+                setOnClickListener {
+                    prefs.edit().putString("watchlist_sort", key).apply()
+                    pageContent.findViewWithTag<LinearLayout>("watchlist_box")?.let { renderWatchlist(it) }
+                }
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                marginStart = dp(3); marginEnd = dp(3)
+            })
+        }
+        pageContent.addView(sortRow)
         val watchlistBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             tag = "watchlist_box"
         }
         pageContent.addView(watchlistBox)
-        pageContent.addView(button("به‌روزرسانی قیمت‌های دیده‌بان") {
-            refreshWatchlist()
-        }, LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(button("به‌روزرسانی قیمت‌های دیده‌بان") { refreshWatchlist() },
+            LinearLayout.LayoutParams(-1, dp(46)))
         renderWatchlist(watchlistBox)
+        refreshWatchlist()
     }
 
     private fun renderWatchlist(box: LinearLayout) {
         box.removeAllViews()
-        val saved = prefs.getStringSet("watchlist", emptySet())?.toList()?.sorted() ?: emptyList()
+        val saved = prefs.getStringSet("watchlist", emptySet())?.toList() ?: emptyList()
         if (saved.isEmpty()) {
             box.addView(text("هنوز نمادی ذخیره نشده است. از صفحه جزئیات هر نماد، آن را به دیده‌بان اضافه کنید.", 12, muted, false))
             return
         }
-        saved.forEach { symbol ->
+        val cached = runCatching { JSONObject(prefs.getString("watchlist_quotes", "{}") ?: "{}") }
+            .getOrElse { JSONObject() }
+        val sort = prefs.getString("watchlist_sort", "alphabetical")
+        val ordered = when (sort) {
+            "gainers" -> saved.sortedByDescending { cached.optJSONObject(it)?.optDouble("change", -999999.0) ?: -999999.0 }
+            "losers" -> saved.sortedBy { cached.optJSONObject(it)?.optDouble("change", 999999.0) ?: 999999.0 }
+            else -> saved.sorted()
+        }
+        ordered.forEach { symbol ->
+            val quote = cached.optJSONObject(symbol)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -299,13 +329,13 @@ class MainActivity : Activity() {
             val info = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(5), dp(3), dp(5), dp(3))
-                tag = "watch_item_$symbol"
                 setOnClickListener { loadSymbol(symbol) }
             }
             info.addView(text(symbol, 15, primary, true))
-            info.addView(text("در حال دریافت قیمت...", 12, muted, false).apply {
-                tag = "watch_quote_$symbol"
-            })
+            val price = quote?.optString("price", "—") ?: "—"
+            val changeText = if (quote != null && quote.has("change")) percent(quote.optDouble("change")) else "—"
+            info.addView(text(if (price == "—") "هنوز قیمت دریافت نشده است" else "پایانی: $price تومان • $changeText",
+                12, if (quote == null) muted else changeColor(quote.optDouble("change")), false))
             row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(button("حذف") {
                 val updated = (prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).toMutableSet()
@@ -315,41 +345,42 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(64), dp(40)))
             box.addView(row)
         }
-        refreshWatchlist()
+        if (sort != "alphabetical") {
+            box.addView(text("ترتیب بر اساس آخرین تغییر ثبت‌شده است؛ برای تازه‌سازی رتبه‌ها، قیمت‌ها را به‌روزرسانی کنید.",
+                10, muted, false).apply { setPadding(0, dp(3), 0, dp(6)) })
+        }
     }
 
     private fun refreshWatchlist() {
         val box = pageContent.findViewWithTag<LinearLayout>("watchlist_box") ?: return
         val saved = prefs.getStringSet("watchlist", emptySet())?.toList()?.sorted() ?: emptyList()
-        saved.forEach { symbol ->
-            Thread {
-                try {
+        if (saved.isEmpty()) {
+            renderWatchlist(box)
+            return
+        }
+        box.removeAllViews()
+        box.addView(text("در حال دریافت قیمت نمادهای دیده‌بان...", 12, muted, false)
+            .apply { setPadding(0, dp(8), 0, dp(8)) })
+        Thread {
+            val cached = runCatching { JSONObject(prefs.getString("watchlist_quotes", "{}") ?: "{}") }
+                .getOrElse { JSONObject() }
+            saved.forEach { symbol ->
+                runCatching {
                     val data = callMcp("get_symbol", JSONObject().put("symbol", symbol))
                     val quote = data.optJSONObject("quote") ?: JSONObject()
+                    val change = if (quote.has("closingPriceChangePercent") && !quote.isNull("closingPriceChangePercent"))
+                        quote.optDouble("closingPriceChangePercent") else Double.NaN
                     val price = rialToman(quote, "closingPriceRial")
-                    val change = pct(quote, "closingPriceChangePercent")
-                    runOnUiThread {
-                        if (currentPage == "symbols") {
-                            val label = box.findViewWithTag<TextView>("watch_quote_$symbol")
-                            label?.text = if (price == "—") "قیمت: ناموجود" else "پایانی: $price تومان  •  $change"
-                            label?.setTextColor(
-                                when {
-                                    quote.optDouble("closingPriceChangePercent") > 0 -> positive
-                                    quote.optDouble("closingPriceChangePercent") < 0 -> negative
-                                    else -> muted
-                                }
-                            )
-                        }
-                    }
-                } catch (_: Exception) {
-                    runOnUiThread {
-                        if (currentPage == "symbols") {
-                            box.findViewWithTag<TextView>("watch_quote_$symbol")?.text = "دریافت قیمت ناموفق • برای جزئیات لمس کنید"
-                        }
-                    }
+                    if (!change.isNaN()) cached.put(symbol, JSONObject().put("change", change).put("price", price))
                 }
-            }.start()
-        }
+            }
+            prefs.edit().putString("watchlist_quotes", cached.toString()).apply()
+            runOnUiThread {
+                if (currentPage == "symbols") {
+                    pageContent.findViewWithTag<LinearLayout>("watchlist_box")?.let { renderWatchlist(it) }
+                }
+            }
+        }.start()
     }
 
     private fun showFundsPage(group: String = "gold", sortBy: String = "return_month") {
