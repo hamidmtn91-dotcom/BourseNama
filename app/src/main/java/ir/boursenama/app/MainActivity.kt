@@ -1007,9 +1007,8 @@ class MainActivity : Activity() {
         ).apply { setPadding(dp(2), dp(4), dp(2), dp(10)) })
 
         pageContent.addView(sectionTitle("مدیریت اطلاعات"))
-        pageContent.addView(button("دریافت اطلاعات جدید اکنون") {
+        pageContent.addView(button("بازگشت به بازار و به‌روزرسانی دستی") {
             showMarketPage()
-            refreshMarketData()
         }, LinearLayout.LayoutParams(-1, dp(46)))
         pageContent.addView(button("پاک‌کردن نسخه ذخیره‌شده بازار") {
             AlertDialog.Builder(this)
