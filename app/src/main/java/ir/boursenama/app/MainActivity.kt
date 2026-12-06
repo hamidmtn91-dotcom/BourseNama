@@ -1255,6 +1255,14 @@ class MainActivity : Activity() {
             card.addView(text(changeText + if (isStale) " • قدیمی" else "",
                 11, if (change.isFinite()) changeColor(change) else muted, true)
                 .apply { setPadding(0, dp(3), 0, 0) })
+            card.addView(text(changeText + if (isStale) " • قدیمی" else "",
+                11, if (change.isFinite()) changeColor(change) else muted, true)
+                .apply { setPadding(0, dp(3), 0, 0) })
+            val itemUpdated = item?.optString("updated_utc", "").orEmpty()
+            if (itemUpdated.isNotBlank()) {
+                card.addView(text("ثبت: " + itemUpdated.replace("T", " "), 8, muted, false)
+                    .apply { setPadding(0, dp(2), 0, 0) })
+            }
             cards.add(card)
         }
         // Copper is deliberately not populated until its previously requested Charisma source is connected.
