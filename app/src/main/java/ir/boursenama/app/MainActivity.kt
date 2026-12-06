@@ -1640,6 +1640,7 @@ class MainActivity : Activity() {
             if (offline) "حالت آفلاین" else "اتصال آنلاین"
         refreshButton.isEnabled = true
         refreshButton.text = "به‌روزرسانی اطلاعات بازار"
+        BourseMarketWidget.updateAll(this)
     }
 
     private fun number(value: Double): String =
