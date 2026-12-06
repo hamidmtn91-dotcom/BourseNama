@@ -135,6 +135,7 @@ class MainActivity : Activity() {
         content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
         content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
         content.addView(clickableInfoCard("صف‌های خرید و فروش", "صف خرید، صف فروش و ورود پول حقیقی نمادها") { showRankingsPage("buy-queue") })
+        content.addView(clickableInfoCard("تابلو قیمت ارز و سکه", "نمایش دلار، طلا، سکه، تتر، بیت‌کوین و نقره") { showCurrencyBoardPage() })
 
         content.addView(text(
             "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
@@ -1109,6 +1110,178 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private data class BoardRate(
+        val id: String,
+        val title: String,
+        val price: Double?,
+        val unit: String,
+        val change: Double?,
+        val stale: Boolean,
+        val updated: String
+    )
+
+    private fun showCurrencyBoardPage() {
+        currentPage = "currency_board"
+        pageContent.removeAllViews()
+        pageContent.addView(text("تابلو قیمت ارز و سکه", 23, primary, true))
+        pageContent.addView(text("آخرین نرخ‌های ثبت‌شده • واحد قیمت‌ها مطابق منبع", 12, muted, false)
+            .apply { setPadding(0, dp(5), 0, dp(12)) })
+        pageContent.addView(button("به‌روزرسانی قیمت‌ها") { loadCurrencyBoard() },
+            LinearLayout.LayoutParams(-1, dp(46)))
+        val status = text("در حال دریافت قیمت‌ها...", 11, muted, false).apply {
+            tag = "currency_board_status"
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        pageContent.addView(status)
+        val grid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "currency_board_grid"
+        }
+        pageContent.addView(grid)
+        val cached = prefs.getString("currency_board_snapshot", null)
+        if (!cached.isNullOrBlank()) {
+            runCatching { renderCurrencyBoard(JSONObject(cached), true) }
+        }
+        pageContent.addView(text("منبع ۹ نرخ: NerkhAra • زمان دریافت در کنار تابلو نمایش داده می‌شود.",
+            10, muted, false).apply {
+            setPadding(0, dp(10), 0, dp(4))
+            setOnClickListener {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://nerkhara.com/en/api/")))
+            }
+        })
+        pageContent.addView(text("قیمت مس طبق تنظیم قبلی باید از منبع کاریزما دریافت شود؛ تا اتصال منبع، عددی حدس زده نمی‌شود.",
+            10, muted, false).apply { setPadding(0, dp(3), 0, dp(8)) })
+        pageContent.addView(button("بازگشت به بازار") { showMarketPage() },
+            LinearLayout.LayoutParams(-1, dp(44)))
+        loadCurrencyBoard()
+    }
+
+    private fun loadCurrencyBoard() {
+        val status = pageContent.findViewWithTag<TextView>("currency_board_status")
+        status?.text = "در حال دریافت آخرین نرخ‌ها از NerkhAra..."
+        Thread {
+            try {
+                val connection = (java.net.URL("https://nerkhara.com/api/v1/latest.json")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "BourseNama-Android/1.0")
+                }
+                val response = try {
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP " + connection.responseCode)
+                    connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } finally { connection.disconnect() }
+                val json = JSONObject(response)
+                if (json.optJSONArray("items") == null) throw IllegalStateException("ساختار پاسخ قیمت‌ها معتبر نیست")
+                prefs.edit().putString("currency_board_snapshot", json.toString()).apply()
+                runOnUiThread {
+                    if (currentPage == "currency_board") renderCurrencyBoard(json, false)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (currentPage == "currency_board") {
+                        val label = pageContent.findViewWithTag<TextView>("currency_board_status")
+                        label?.text = "دریافت جدید ناموفق بود؛ در صورت وجود، آخرین اطلاعات ذخیره‌شده نمایش داده می‌شود."
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun renderCurrencyBoard(json: JSONObject, offline: Boolean) {
+        val grid = pageContent.findViewWithTag<LinearLayout>("currency_board_grid") ?: return
+        val status = pageContent.findViewWithTag<TextView>("currency_board_status")
+        grid.removeAllViews()
+        val items = json.optJSONArray("items") ?: JSONArray()
+        val found = HashMap<String, JSONObject>()
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            found[item.optString("id")] = item
+        }
+        val definitions = listOf(
+            Triple("usd", "دلار آزاد", "تومان"),
+            Triple("xau", "انس جهانی طلا", "دلار / اونس"),
+            Triple("gold-18k", "طلای ۱۸ عیار", "تومان / گرم"),
+            Triple("coin-emami", "سکه امامی", "تومان"),
+            Triple("coin-half", "نیم‌سکه", "تومان"),
+            Triple("coin-quarter", "ربع‌سکه", "تومان"),
+            Triple("usdt", "تتر", "تومان"),
+            Triple("btc", "بیت‌کوین", "تومان یا USDT"),
+            Triple("silver-999", "نقره ۹۹۹", "تومان / گرم")
+        )
+        val cards = ArrayList<View>()
+        definitions.forEach { (id, title, defaultUnit) ->
+            val item = found[id]
+            val rawPrice = item?.optDouble("price", Double.NaN) ?: Double.NaN
+            val priceIrt = if (item != null && item.has("price_irt") && !item.isNull("price_irt"))
+                item.optDouble("price_irt") else Double.NaN
+            val useIrt = id == "btc" && priceIrt.isFinite()
+            val price = if (useIrt) priceIrt else rawPrice
+            val unitCode = item?.optString("unit", "") ?: ""
+            val unit = when {
+                useIrt -> "تومان"
+                id == "xau" -> "دلار / اونس"
+                id == "silver-999" -> "تومان / گرم"
+                id == "gold-18k" -> "تومان / گرم"
+                id.startsWith("coin-") -> "تومان"
+                unitCode == "IRT" -> "تومان"
+                unitCode == "USD" -> "دلار"
+                unitCode == "USDT" -> "تتر"
+                else -> defaultUnit
+            }
+            val change = if (item != null && item.has("change_pct") && !item.isNull("change_pct"))
+                item.optDouble("change_pct") else Double.NaN
+            val isStale = item?.optBoolean("stale", false) ?: false
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(surface, dp(13), border)
+                setPadding(dp(11), dp(10), dp(11), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                    marginStart = dp(4); marginEnd = dp(4); bottomMargin = dp(8)
+                }
+            }
+            card.addView(text(title, 13, primary, true))
+            card.addView(text(if (price.isFinite()) number(price) else "دریافت نشد",
+                18, if (price.isFinite()) primary else muted, true).apply {
+                setPadding(0, dp(5), 0, dp(2))
+            })
+            card.addView(text(unit, 10, muted, false))
+            val changeText = if (change.isFinite()) percent(change) else "تغییر: —"
+            card.addView(text(changeText + if (isStale) " • قدیمی" else "",
+                11, if (change.isFinite()) changeColor(change) else muted, true)
+                .apply { setPadding(0, dp(3), 0, 0) })
+            cards.add(card)
+        }
+        // Copper is deliberately not populated until its previously requested Charisma source is connected.
+        val copper = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(surface, dp(13), border)
+            setPadding(dp(11), dp(10), dp(11), dp(10))
+            layoutParams = LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                marginStart = dp(4); marginEnd = dp(4); bottomMargin = dp(8)
+            }
+        }
+        copper.addView(text("مس", 13, primary, true))
+        copper.addView(text("در انتظار اتصال منبع", 15, muted, true).apply { setPadding(0, dp(8), 0, dp(3)) })
+        copper.addView(text("کاریزما", 10, muted, false))
+        cards.add(copper)
+        cards.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            pair.forEach { row.addView(it) }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(112), 1f))
+            grid.addView(row)
+        }
+        val generated = json.optString("generated_utc", "—")
+        status?.text = (if (offline) "آخرین اطلاعات ذخیره‌شده • " else "دریافت موفق • ") +
+            "زمان منبع: $generated" + if (offline) " • حالت آفلاین" else ""
     }
 
     private fun showSettingsPage() {
