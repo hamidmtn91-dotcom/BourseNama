@@ -107,7 +107,7 @@ class MainActivity : Activity() {
         refreshButton = Button(this).apply {
             text = "به‌روزرسانی اطلاعات بازار"
             isAllCaps = false
-            textSize = 16f
+            textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Color.rgb(20, 24, 31))
             background = rounded(accent, dp(16), Color.rgb(232, 202, 145))
@@ -323,7 +323,7 @@ class MainActivity : Activity() {
         pageContent.addView(text("نمادها و دیده‌بان", 24, primary, true))
         pageContent.addView(text("نام شرکت یا نماد را جست‌وجو کنید", 13, muted, false))
         val input = android.widget.EditText(this).apply {
-            hint = "مثلاً فولاد یا فملی"; textSize = 15f; setTextColor(primary); setHintTextColor(muted)
+            hint = "مثلاً فولاد یا فملی"; textSize = 17f; setTextColor(primary); setHintTextColor(muted)
             setSingleLine(true); gravity = Gravity.RIGHT; setPadding(dp(12), 0, dp(12), 0)
             background = rounded(surface, dp(12), border)
         }
@@ -341,7 +341,7 @@ class MainActivity : Activity() {
             sortRow.addView(Button(this).apply {
                 text = label
                 isAllCaps = false
-                textSize = 10f
+                textSize = 12f
                 val selected = prefs.getString("watchlist_sort", "alphabetical") == key
                 setTextColor(if (selected) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (selected) accent else surface, dp(9), border)
@@ -349,7 +349,7 @@ class MainActivity : Activity() {
                     prefs.edit().putString("watchlist_sort", key).apply()
                     pageContent.findViewWithTag<LinearLayout>("watchlist_box")?.let { renderWatchlist(it) }
                 }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
                 marginStart = dp(3); marginEnd = dp(3)
             })
         }
@@ -487,8 +487,8 @@ class MainActivity : Activity() {
             card.addView(text("$symbol • $directionLabel", 15, primary, true))
             card.addView(text("قیمت هدف: ${number(target)} تومان • $state", 12, muted, false))
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            actions.addView(button(if (enabled) "غیرفعال‌کردن" else "فعال‌کردن") { val current = loadPriceAlerts(); for (j in 0 until current.length()) { val x=current.optJSONObject(j); if (x?.optString("id")==id) x.put("enabled", !enabled) }; savePriceAlerts(current); showPriceAlertsPage() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
-            actions.addView(button("حذف") { val current=loadPriceAlerts(); val kept=JSONArray(); for (j in 0 until current.length()) { val x=current.optJSONObject(j); if (x?.optString("id")!=id && x!=null) kept.put(x) }; savePriceAlerts(kept); showPriceAlertsPage() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
+            actions.addView(button(if (enabled) "غیرفعال‌کردن" else "فعال‌کردن") { val current = loadPriceAlerts(); for (j in 0 until current.length()) { val x=current.optJSONObject(j); if (x?.optString("id")==id) x.put("enabled", !enabled) }; savePriceAlerts(current); showPriceAlertsPage() }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(4) })
+            actions.addView(button("حذف") { val current=loadPriceAlerts(); val kept=JSONArray(); for (j in 0 until current.length()) { val x=current.optJSONObject(j); if (x?.optString("id")!=id && x!=null) kept.put(x) }; savePriceAlerts(kept); showPriceAlertsPage() }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(4) })
             card.addView(actions); pageContent.addView(card)
         }
         pageContent.addView(button("بازگشت به بازار") { showMarketPage() }, LinearLayout.LayoutParams(-1, dp(46)))
@@ -537,12 +537,12 @@ class MainActivity : Activity() {
             val b = Button(this).apply {
                 text = title
                 isAllCaps = false
-                textSize = 11f
+                textSize = 13f
                 setTextColor(if (key == group) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (key == group) accent else surface, dp(10), border)
                 setOnClickListener { showFundsPage(key, sortBy) }
             }
-            groups.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+            groups.addView(b, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
                 marginEnd = dp(3); marginStart = dp(3)
             })
         }
@@ -559,11 +559,11 @@ class MainActivity : Activity() {
             sortRow.addView(Button(this).apply {
                 text = label
                 isAllCaps = false
-                textSize = 11f
+                textSize = 13f
                 setTextColor(if (key == sortBy) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (key == sortBy) accent else surface, dp(10), border)
                 setOnClickListener { showFundsPage(group, key) }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
                 marginStart = dp(3); marginEnd = dp(3)
             })
         }
@@ -771,11 +771,11 @@ class MainActivity : Activity() {
             rangeRow.addView(Button(this).apply {
                 text = label
                 isAllCaps = false
-                textSize = 11f
+                textSize = 13f
                 setTextColor(if (selected) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (selected) accent else surface, dp(9), border)
                 setOnClickListener { renderHistory(points, key) }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+            }, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
                 marginStart = dp(3)
                 marginEnd = dp(3)
             })
@@ -1445,7 +1445,7 @@ class MainActivity : Activity() {
 
         val autoRefresh = CheckBox(this).apply {
             text = "به‌روزرسانی خودکار هنگام باز شدن برنامه"
-            textSize = 14f
+            textSize = 18f
             setTextColor(primary)
             buttonTintList = android.content.res.ColorStateList.valueOf(accent)
             isChecked = prefs.getBoolean("auto_refresh_on_open", true)
@@ -1699,7 +1699,7 @@ class MainActivity : Activity() {
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
-        textSize = 15f
+        textSize = 17f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setTextColor(Color.rgb(20, 24, 31))
         background = rounded(accent, dp(15), Color.rgb(232, 202, 145))
@@ -1812,8 +1812,9 @@ class MainActivity : Activity() {
     private fun text(value: String, size: Int, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
             text = value
-            textSize = size.toFloat()
+            textSize = size * 1.25f
             setTextColor(color)
+            setLineSpacing(dp(2).toFloat(), 1.0f)
             typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 else Typeface.create("sans-serif", Typeface.NORMAL)
             if (bold) letterSpacing = 0.01f
