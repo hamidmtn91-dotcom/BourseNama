@@ -315,16 +315,20 @@ class MainActivity : Activity() {
                 setPadding(dp(3), dp(2), dp(3), dp(2))
                 background = if (active) rounded(Color.rgb(58, 49, 35), dp(14), Color.rgb(116, 94, 59))
                     else rounded(Color.TRANSPARENT, dp(14), Color.TRANSPARENT)
+                tag = index
                 setOnClickListener {
                     if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage()
                     else if (index == 2) showFundsPage() else showSettingsPage()
+                    updateBottomBarSelection()
                 }
             }
             item.addView(text(icons[index], 21, if (active) accent else muted, true).apply {
+                tag = "nav_icon"
                 gravity = Gravity.CENTER
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
             })
             item.addView(text(label, 13, if (active) accent else muted, active).apply {
+                tag = "nav_label"
                 gravity = Gravity.CENTER
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
                 setPadding(0, dp(3), 0, 0)
@@ -334,6 +338,37 @@ class MainActivity : Activity() {
             })
         }
         return bar
+    }
+
+    // The navigation bar stays mounted while pageContent changes; refresh its active
+    // state explicitly after a tab tap so the gold indicator follows the current page.
+    private fun updateBottomBarSelection() {
+        val root = findViewById<LinearLayout>(android.R.id.content) ?: return
+        fun visit(view: View) {
+            if (view is LinearLayout) {
+                val index = view.tag as? Int
+                if (index != null && index in 0..3 && view.childCount >= 2) {
+                    val activeIndex = when (currentPage) {
+                        "symbols", "detail" -> 1
+                        "funds", "fund_detail" -> 2
+                        "settings" -> 3
+                        else -> 0
+                    }
+                    val active = index == activeIndex
+                    view.background = if (active)
+                        rounded(Color.rgb(58, 49, 35), dp(14), Color.rgb(116, 94, 59))
+                    else rounded(Color.TRANSPARENT, dp(14), Color.TRANSPARENT)
+                    (view.getChildAt(0) as? TextView)?.setTextColor(if (active) accent else muted)
+                    (view.getChildAt(1) as? TextView)?.apply {
+                        setTextColor(if (active) accent else muted)
+                        typeface = if (active) Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            else Typeface.create("sans-serif", Typeface.NORMAL)
+                    }
+                }
+                for (i in 0 until view.childCount) visit(view.getChildAt(i))
+            }
+        }
+        visit(root)
     }
 
     private fun showMarketPage() { recreate() }
