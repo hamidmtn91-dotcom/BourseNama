@@ -4,8 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="10dp"
     android:background="@drawable/widget_market_background"
+    android:gravity="center"
     android:layoutDirection="rtl">
 
     <TextView
@@ -15,23 +16,23 @@
         android:textColor="#F0F4F9"
         android:textSize="14sp"
         android:textStyle="bold"
-        android:gravity="center" />
+        android:gravity="center"
+        android:paddingBottom="8dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:layoutDirection="rtl"
-        android:paddingTop="8dp">
+        android:layoutDirection="rtl">
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:padding="2dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -60,17 +61,13 @@
                 android:gravity="center" />
         </LinearLayout>
 
-        <View
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:background="#354457" />
-
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:padding="2dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -99,17 +96,13 @@
                 android:gravity="center" />
         </LinearLayout>
 
-        <View
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:background="#354457" />
-
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:padding="2dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -147,5 +140,5 @@
         android:textColor="#AAB8C8"
         android:textSize="9sp"
         android:gravity="center"
-        android:paddingTop="5dp" />
+        android:paddingTop="7dp" />
 </LinearLayout>
