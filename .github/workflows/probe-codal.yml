@@ -1,0 +1,25 @@
+name: Probe Codal connectivity
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "scripts/probe_codal.py"
+      - ".github/workflows/probe-codal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test read-only Codal search endpoint
+        run: python scripts/probe_codal.py
