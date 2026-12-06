@@ -130,6 +130,7 @@ class MainActivity : Activity() {
 
         content.addView(sectionTitle("دسترسی سریع"))
         content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
+        content.addView(clickableInfoCard("سبد مجازی من", "ثبت دارایی و محاسبه تقریبی ارزش روز و سود و زیان") { showPortfolioPage() })
         content.addView(clickableInfoCard("نمودار و تاریخچه شاخص‌ها", "روند ثبت‌شده شاخص کل، هم‌وزن و فرابورس") { showHistoryPage() })
         content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
         content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
@@ -997,6 +998,119 @@ class MainActivity : Activity() {
         box.addView(text(data.optString("note", "اطلاعات صرفاً جهت اطلاع‌رسانی است."), 10, muted, false).apply { setPadding(0, dp(5), 0, 0) })
     }
 
+    private fun readPortfolio(): JSONObject =
+        runCatching { JSONObject(prefs.getString("virtual_portfolio", "{}") ?: "{}") }.getOrElse { JSONObject() }
+
+    private fun showPortfolioEditor(symbol: String) {
+        val existing = readPortfolio().optJSONObject(symbol)
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(12), dp(20), dp(4)) }
+        val quantity = android.widget.EditText(this).apply {
+            hint = "تعداد سهم"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true); setText(existing?.optString("quantity", "") ?: "")
+        }
+        val cost = android.widget.EditText(this).apply {
+            hint = "میانگین بهای خرید هر سهم (تومان)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true); setText(existing?.optString("avgCost", "") ?: "")
+        }
+        layout.addView(quantity, LinearLayout.LayoutParams(-1, dp(50)))
+        layout.addView(cost, LinearLayout.LayoutParams(-1, dp(50)))
+        val dialog = AlertDialog.Builder(this).setTitle("سبد مجازی • " + symbol)
+            .setMessage("اطلاعات را دستی وارد کن. این بخش فقط برای پیگیری است و سفارشی ثبت نمی‌کند.")
+            .setView(layout).setNegativeButton("انصراف", null).setPositiveButton("ذخیره", null)
+            .setNeutralButton(if (existing != null) "حذف از سبد" else "بستن", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val qty = quantity.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                val avg = cost.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                if (qty == null || avg == null || qty <= 0.0 || avg <= 0.0) {
+                    android.widget.Toast.makeText(this, "تعداد و بهای خرید باید عددی بزرگ‌تر از صفر باشند.", android.widget.Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val data = readPortfolio().put(symbol, JSONObject().put("quantity", qty).put("avgCost", avg))
+                prefs.edit().putString("virtual_portfolio", data.toString()).apply()
+                dialog.dismiss(); showPortfolioPage()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                if (existing != null) {
+                    val data = readPortfolio(); data.remove(symbol)
+                    prefs.edit().putString("virtual_portfolio", data.toString()).apply()
+                    dialog.dismiss(); showPortfolioPage()
+                } else dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showPortfolioPage() {
+        currentPage = "portfolio"; pageContent.removeAllViews()
+        pageContent.addView(text("سبد مجازی من", 23, primary, true))
+        pageContent.addView(text("محاسبه تقریبی ارزش روز و سود و زیان با آخرین قیمت پایانی دریافتی",
+            12, muted, false).apply { setPadding(0, dp(5), 0, dp(12)) })
+        val summary = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = rounded(surface, dp(12), border)
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+        }
+        summary.addView(text("در حال محاسبه...", 13, muted, false)); pageContent.addView(summary)
+        val holdings = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pageContent.addView(sectionTitle("دارایی‌های ثبت‌شده")); pageContent.addView(holdings)
+        pageContent.addView(button("بازگشت به بازار") { showMarketPage() }, LinearLayout.LayoutParams(-1, dp(46)))
+        val portfolio = readPortfolio(); val symbols = mutableListOf<String>(); val keys = portfolio.keys()
+        while (keys.hasNext()) symbols.add(keys.next())
+        if (symbols.isEmpty()) {
+            summary.removeAllViews()
+            summary.addView(text("هنوز دارایی ثبت نشده است. از جزئیات هر نماد، گزینه ثبت در سبد مجازی را انتخاب کن.", 12, muted, false))
+            return
+        }
+        holdings.addView(text("در حال دریافت قیمت نمادها...", 12, muted, false))
+        Thread {
+            var costTotal = 0.0; var valueTotal = 0.0; var valid = 0
+            val rows = ArrayList<JSONObject>()
+            symbols.forEach { ticker ->
+                val h = portfolio.optJSONObject(ticker) ?: JSONObject()
+                val qty = h.optDouble("quantity"); val avg = h.optDouble("avgCost")
+                val price = runCatching {
+                    val q = callMcp("get_symbol", JSONObject().put("symbol", ticker)).optJSONObject("quote") ?: JSONObject()
+                    if (q.has("closingPriceRial") && !q.isNull("closingPriceRial")) q.optDouble("closingPriceRial") / 10.0 else Double.NaN
+                }.getOrDefault(Double.NaN)
+                val cost = qty * avg; val value = if (price.isFinite()) qty * price else Double.NaN
+                costTotal += cost
+                if (value.isFinite()) { valueTotal += value; valid++ }
+                rows.add(JSONObject().put("symbol", ticker).put("qty", qty).put("avg", avg).put("price", price).put("cost", cost).put("value", value))
+            }
+            runOnUiThread {
+                if (currentPage != "portfolio") return@runOnUiThread
+                summary.removeAllViews(); val complete = valid == rows.size
+                summary.addView(text("بهای تمام‌شده: " + number(costTotal) + " تومان", 13, primary, false))
+                summary.addView(text("ارزش روز: " + if (complete) number(valueTotal) + " تومان" else "بخشی از قیمت‌ها ناموجود است",
+                    13, primary, true).apply { setPadding(0, dp(6), 0, dp(6)) })
+                val profit = valueTotal - costTotal
+                summary.addView(text("سود/زیان تقریبی: " + if (complete) number(profit) + " تومان" else "نامشخص",
+                    14, if (!complete) muted else if (profit > 0) positive else if (profit < 0) negative else muted, true))
+                holdings.removeAllViews()
+                rows.forEach { item ->
+                    val ticker = item.optString("symbol"); val value = item.optDouble("value", Double.NaN)
+                    val pnl = value - item.optDouble("cost")
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL; background = rounded(surface, dp(11), border)
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+                    }
+                    card.addView(text(ticker, 15, primary, true))
+                    card.addView(text("تعداد: " + number(item.optDouble("qty")) + " • میانگین خرید: " + number(item.optDouble("avg")) + " تومان",
+                        11, muted, false).apply { setPadding(0, dp(4), 0, dp(4)) })
+                    val price = item.optDouble("price", Double.NaN)
+                    card.addView(text("قیمت پایانی: " + if (price.isFinite()) number(price) + " تومان" else "ناموجود", 12, primary, false))
+                    card.addView(text("سود/زیان: " + if (value.isFinite()) number(pnl) + " تومان" else "نامشخص",
+                        12, if (!value.isFinite()) muted else if (pnl > 0) positive else if (pnl < 0) negative else muted, true))
+                    card.addView(button("ویرایش / حذف") { showPortfolioEditor(ticker) }, LinearLayout.LayoutParams(-1, dp(40)))
+                    holdings.addView(card)
+                }
+            }
+        }.start()
+    }
+
     private fun showSettingsPage() {
         currentPage = "settings"
         pageContent.removeAllViews()
@@ -1132,6 +1246,7 @@ class MainActivity : Activity() {
             if (!set.add(symbol)) set.remove(symbol)
             prefs.edit().putStringSet("watchlist", set).apply(); renderSymbol(data)
         }, LinearLayout.LayoutParams(-1, dp(48)))
+        pageContent.addView(button("ثبت یا ویرایش در سبد مجازی") { showPortfolioEditor(symbol) }, LinearLayout.LayoutParams(-1, dp(48)))
         pageContent.addView(button("بازگشت به نمادها") { showSymbolsPage() }, LinearLayout.LayoutParams(-1, dp(46)))
         pageContent.addView(text("منبع: RavIndex • صرفاً جهت اطلاع‌رسانی", 11, muted, false))
     }
