@@ -343,7 +343,7 @@ class MainActivity : Activity() {
                 isAllCaps = false
                 textSize = 10f
                 val selected = prefs.getString("watchlist_sort", "alphabetical") == key
-                setTextColor(if (selected) Color.WHITE else muted)
+                setTextColor(if (selected) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (selected) accent else surface, dp(9), border)
                 setOnClickListener {
                     prefs.edit().putString("watchlist_sort", key).apply()
@@ -538,7 +538,7 @@ class MainActivity : Activity() {
                 text = title
                 isAllCaps = false
                 textSize = 11f
-                setTextColor(if (key == group) Color.WHITE else muted)
+                setTextColor(if (key == group) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (key == group) accent else surface, dp(10), border)
                 setOnClickListener { showFundsPage(key, sortBy) }
             }
@@ -560,7 +560,7 @@ class MainActivity : Activity() {
                 text = label
                 isAllCaps = false
                 textSize = 11f
-                setTextColor(if (key == sortBy) Color.WHITE else muted)
+                setTextColor(if (key == sortBy) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (key == sortBy) accent else surface, dp(10), border)
                 setOnClickListener { showFundsPage(group, key) }
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
@@ -772,7 +772,7 @@ class MainActivity : Activity() {
                 text = label
                 isAllCaps = false
                 textSize = 11f
-                setTextColor(if (selected) Color.WHITE else muted)
+                setTextColor(if (selected) Color.rgb(20, 24, 31) else muted)
                 background = rounded(if (selected) accent else surface, dp(9), border)
                 setOnClickListener { renderHistory(points, key) }
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
