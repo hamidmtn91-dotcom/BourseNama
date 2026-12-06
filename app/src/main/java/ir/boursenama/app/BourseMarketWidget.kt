@@ -52,7 +52,7 @@ class BourseMarketWidget : AppWidgetProvider() {
                 date.isNotBlank() -> "آخرین داده بازار • $date"
                 else -> "آخرین داده ذخیره‌شده"
             }
-            views.setTextViewText(R.id.widget_updated, status)
+            views.setContentDescription(R.id.widget_root, status)
 
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
