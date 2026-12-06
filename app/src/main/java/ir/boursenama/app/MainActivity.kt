@@ -81,7 +81,8 @@ class MainActivity : Activity() {
             setBackgroundColor(screenBackground)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             // Keep the bottom navigation above Android's gesture/navigation area.
-            setPadding(0, 0, 0, dp(26))
+            setPadding(0, 0, 0, dp(32))
+            fitsSystemWindows = true
         }
 
         val scroll = ScrollView(this)
@@ -139,6 +140,25 @@ class MainActivity : Activity() {
         marketGrid.addView(metricRow("حجم معاملات (میلیارد سهم)", "—", "وضعیت شاخص ترس و طمع", "—", 2))
         content.addView(marketGrid)
 
+        content.addView(sectionTitle("دسترسی سریع"))
+        content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
+        content.addView(clickableInfoCard("سبد مجازی من", "ثبت دارایی و محاسبه تقریبی ارزش روز و سود و زیان") { showPortfolioPage() })
+        content.addView(clickableInfoCard("نمودار و تاریخچه شاخص‌ها", "روند ثبت‌شده شاخص کل، هم‌وزن و فرابورس") { showHistoryPage() })
+        content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
+        content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
+        content.addView(clickableInfoCard("صف‌های خرید و فروش", "صف خرید، صف فروش و ورود پول حقیقی نمادها") { showRankingsPage("buy-queue") })
+        content.addView(clickableInfoCard("تابلو قیمت ارز و سکه", "نمایش دلار، طلا، سکه، تتر، بیت‌کوین و نقره") { showCurrencyBoardPage() })
+        content.addView(clickableInfoCard("هشدار قیمت نمادها", "ثبت قیمت هدف و دریافت اعلان هنگام عبور قیمت از محدوده تعیین‌شده") { showPriceAlertsPage() })
+
+        content.addView(text(
+            "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
+            11, muted, false
+        ).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, 0)
+        })
+
+        // Market status is intentionally the final section of the home page.
         content.addView(sectionTitle("وضعیت بازار"))
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -158,31 +178,13 @@ class MainActivity : Activity() {
         statusCard.addView(updatedText)
         content.addView(statusCard)
 
-        content.addView(sectionTitle("دسترسی سریع"))
-        content.addView(clickableInfoCard("نمادها و دیده‌بان", "جست‌وجو و پیگیری نمادهای بورس و فرابورس") { showSymbolsPage() })
-        content.addView(clickableInfoCard("سبد مجازی من", "ثبت دارایی و محاسبه تقریبی ارزش روز و سود و زیان") { showPortfolioPage() })
-        content.addView(clickableInfoCard("نمودار و تاریخچه شاخص‌ها", "روند ثبت‌شده شاخص کل، هم‌وزن و فرابورس") { showHistoryPage() })
-        content.addView(clickableInfoCard("صندوق‌های سرمایه‌گذاری", "بررسی صندوق‌ها، قیمت، NAV و حباب") { showFundsPage() })
-        content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
-        content.addView(clickableInfoCard("صف‌های خرید و فروش", "صف خرید، صف فروش و ورود پول حقیقی نمادها") { showRankingsPage("buy-queue") })
-        content.addView(clickableInfoCard("تابلو قیمت ارز و سکه", "نمایش دلار، طلا، سکه، تتر، بیت‌کوین و نقره") { showCurrencyBoardPage() })
-        content.addView(clickableInfoCard("هشدار قیمت نمادها", "ثبت قیمت هدف و دریافت اعلان هنگام عبور قیمت از محدوده تعیین‌شده") { showPriceAlertsPage() })
-
-        content.addView(text(
-            "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
-            11, muted, false
-        ).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, 0)
-        })
-
         pageContent = content
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         root.addView(bottomBar(), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(78)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(98)
         ).apply {
             leftMargin = dp(4)
             rightMargin = dp(4)
@@ -292,7 +294,7 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
             background = rounded(Color.rgb(17, 24, 36), dp(20), Color.rgb(54, 65, 81))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             elevation = dp(8).toFloat()
@@ -310,7 +312,7 @@ class MainActivity : Activity() {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(4), dp(7), dp(4), dp(7))
+                setPadding(dp(3), dp(2), dp(3), dp(2))
                 background = if (active) rounded(Color.rgb(58, 49, 35), dp(14), Color.rgb(116, 94, 59))
                     else rounded(Color.TRANSPARENT, dp(14), Color.TRANSPARENT)
                 setOnClickListener {
@@ -327,7 +329,7 @@ class MainActivity : Activity() {
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
                 setPadding(0, dp(3), 0, 0)
             })
-            bar.addView(item, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(86), 1f).apply {
                 marginStart = dp(3); marginEnd = dp(3)
             })
         }
@@ -1513,6 +1515,18 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(46)))
         pageContent.addView(button("بازگشت به صفحه بازار") { showMarketPage() },
             LinearLayout.LayoutParams(-1, dp(46)))
+
+        pageContent.addView(sectionTitle("درباره برنامه"))
+        val designerCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(surface, dp(14), border)
+        }
+        designerCard.addView(text("طراح و توسعه‌دهنده", 13, muted, false))
+        designerCard.addView(text("حمید رشیدی", 19, accent, true).apply {
+            setPadding(0, dp(6), 0, 0)
+        })
+        pageContent.addView(designerCard)
         pageContent.addView(text(
             "بورس‌نما • ابزار اطلاع‌رسانی و بررسی بازار، نه سامانه ثبت سفارش",
             10, muted, false
