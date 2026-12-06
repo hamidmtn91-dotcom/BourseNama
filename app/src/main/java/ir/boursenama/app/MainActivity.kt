@@ -615,6 +615,14 @@ class MainActivity : Activity() {
             "تاریخ NAV" to fund.optString("navDateJalali", "—")
         )
         rows.forEach { pageContent.addView(detailRow(it.first, it.second)) }
+        val fundWatchlist = (prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).toMutableSet()
+        val isFundSaved = fundWatchlist.contains(symbol)
+        pageContent.addView(button(if (isFundSaved) "حذف صندوق از دیده‌بان" else "افزودن صندوق به دیده‌بان") {
+            val updated = (prefs.getStringSet("watchlist", emptySet()) ?: emptySet()).toMutableSet()
+            if (updated.contains(symbol)) updated.remove(symbol) else updated.add(symbol)
+            prefs.edit().putStringSet("watchlist", updated).apply()
+            showFundDetail(fund, group)
+        }, LinearLayout.LayoutParams(-1, dp(48)))
         val returns = fund.optJSONObject("returnsPercent") ?: JSONObject()
         pageContent.addView(sectionTitle("بازده دوره‌ای"))
         listOf(
