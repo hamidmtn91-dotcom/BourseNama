@@ -2,6 +2,11 @@ package ir.boursenama.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
@@ -136,6 +141,7 @@ class MainActivity : Activity() {
         content.addView(clickableInfoCard("جریان پول صنایع", "صنایع با بیشترین ورود و خروج پول حقیقی") { showIndustriesPage() })
         content.addView(clickableInfoCard("صف‌های خرید و فروش", "صف خرید، صف فروش و ورود پول حقیقی نمادها") { showRankingsPage("buy-queue") })
         content.addView(clickableInfoCard("تابلو قیمت ارز و سکه", "نمایش دلار، طلا، سکه، تتر، بیت‌کوین و نقره") { showCurrencyBoardPage() })
+        content.addView(clickableInfoCard("هشدار قیمت نمادها", "ثبت قیمت هدف و دریافت اعلان هنگام عبور قیمت از محدوده تعیین‌شده") { showPriceAlertsPage() })
 
         content.addView(text(
             "داده‌های بازار از RavIndex • صرفاً جهت اطلاع‌رسانی",
@@ -373,7 +379,10 @@ class MainActivity : Activity() {
                     val change = if (quote.has("closingPriceChangePercent") && !quote.isNull("closingPriceChangePercent"))
                         quote.optDouble("closingPriceChangePercent") else Double.NaN
                     val price = rialToman(quote, "closingPriceRial")
-                    if (!change.isNaN()) cached.put(symbol, JSONObject().put("change", change).put("price", price))
+                    val closingRial = quote.optDouble("closingPriceRial", Double.NaN)
+                    val priceToman = if (closingRial.isFinite()) closingRial / 10.0 else Double.NaN
+                    if (!change.isNaN()) cached.put(symbol, JSONObject().put("change", change).put("price", price).put("priceToman", priceToman))
+                    if (priceToman.isFinite()) evaluatePriceAlerts(symbol, priceToman)
                 }
             }
             prefs.edit().putString("watchlist_quotes", cached.toString()).apply()
@@ -383,6 +392,76 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private fun loadPriceAlerts(): JSONArray = runCatching { JSONArray(prefs.getString("price_alerts", "[]") ?: "[]") }.getOrElse { JSONArray() }
+    private fun savePriceAlerts(items: JSONArray) { prefs.edit().putString("price_alerts", items.toString()).apply() }
+
+    private fun showAddPriceAlertDialog(symbol: String) {
+        val input = android.widget.EditText(this).apply { hint = "قیمت هدف به تومان"; inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setTextColor(primary); setHintTextColor(muted) }
+        val direction = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.HORIZONTAL
+            addView(android.widget.RadioButton(this@MainActivity).apply { text = "رسیدن به بالا"; id = 1; setTextColor(primary); isChecked = true })
+            addView(android.widget.RadioButton(this@MainActivity).apply { text = "رسیدن به پایین"; id = 2; setTextColor(primary) })
+        }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0); addView(text("نماد: $symbol", 14, primary, true)); addView(input, LinearLayout.LayoutParams(-1, dp(52))); addView(direction) }
+        val dialog = AlertDialog.Builder(this).setTitle("هشدار قیمت").setView(layout).setNegativeButton("انصراف", null).setPositiveButton("ثبت هشدار", null).create()
+        dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val target = input.text.toString().replace(",", "").trim().toDoubleOrNull()
+            if (target == null || target <= 0.0) { input.error = "قیمت معتبر وارد کنید"; return@setOnClickListener }
+            val items = loadPriceAlerts()
+            items.put(JSONObject().put("id", System.currentTimeMillis().toString()).put("symbol", symbol).put("target", target).put("direction", if (direction.checkedRadioButtonId == 1) "above" else "below").put("enabled", true).put("triggered", false))
+            savePriceAlerts(items); dialog.dismiss(); requestAlertNotificationPermission(); showPriceAlertsPage()
+        } }
+        dialog.show()
+    }
+
+    private fun showPriceAlertsPage() {
+        currentPage = "alerts"; pageContent.removeAllViews()
+        pageContent.addView(text("هشدار قیمت نمادها", 23, primary, true))
+        pageContent.addView(text("هشدارها هنگام تازه‌سازی قیمت‌های دیده‌بان بررسی می‌شوند؛ نماد باید در دیده‌بان باشد.", 12, muted, false))
+        pageContent.addView(button("رفتن به نمادها") { showSymbolsPage() }, LinearLayout.LayoutParams(-1, dp(46)))
+        val items = loadPriceAlerts()
+        if (items.length() == 0) pageContent.addView(text("هنوز هشداری ثبت نشده است.", 13, muted, false))
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            val id = item.optString("id"); val symbol = item.optString("symbol"); val target = item.optDouble("target"); val enabled = item.optBoolean("enabled", true)
+            val directionLabel = if (item.optString("direction") == "above") "عبور به بالا" else "عبور به پایین"
+            val state = if (item.optBoolean("triggered")) "اعلان ارسال شده" else if (enabled) "فعال" else "غیرفعال"
+            val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(11), dp(13), dp(11)); background = rounded(surface, dp(12), border); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) } }
+            card.addView(text("$symbol • $directionLabel", 15, primary, true))
+            card.addView(text("قیمت هدف: ${number(target)} تومان • $state", 12, muted, false))
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            actions.addView(button(if (enabled) "غیرفعال‌کردن" else "فعال‌کردن") { val current = loadPriceAlerts(); for (j in 0 until current.length()) { val x=current.optJSONObject(j); if (x?.optString("id")==id) x.put("enabled", !enabled) }; savePriceAlerts(current); showPriceAlertsPage() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
+            actions.addView(button("حذف") { val current=loadPriceAlerts(); val kept=JSONArray(); for (j in 0 until current.length()) { val x=current.optJSONObject(j); if (x?.optString("id")!=id && x!=null) kept.put(x) }; savePriceAlerts(kept); showPriceAlertsPage() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
+            card.addView(actions); pageContent.addView(card)
+        }
+        pageContent.addView(button("بازگشت به بازار") { showMarketPage() }, LinearLayout.LayoutParams(-1, dp(46)))
+    }
+
+    private fun evaluatePriceAlerts(symbol: String, priceToman: Double) {
+        val items = loadPriceAlerts(); var changed = false
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            if (!item.optBoolean("enabled", true) || item.optBoolean("triggered") || item.optString("symbol") != symbol) continue
+            val target = item.optDouble("target", Double.NaN)
+            val reached = if (item.optString("direction") == "above") priceToman >= target else priceToman <= target
+            if (target.isFinite() && reached) { item.put("triggered", true); changed = true; sendPriceAlertNotification(symbol, target) }
+        }
+        if (changed) savePriceAlerts(items)
+    }
+
+    private fun requestAlertNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7401)
+    }
+
+    private fun sendPriceAlertNotification(symbol: String, target: Double) {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel("price_alerts", "هشدار قیمت", NotificationManager.IMPORTANCE_DEFAULT))
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "price_alerts") else Notification.Builder(this)
+        builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("هشدار قیمت بورس‌نما").setContentText("قیمت نماد $symbol به محدوده هدف ${number(target)} تومان رسیده است.").setAutoCancel(true)
+        manager.notify((symbol + target).hashCode(), builder.build())
     }
 
     private fun showFundsPage(group: String = "gold", sortBy: String = "return_month") {
@@ -1427,6 +1506,7 @@ class MainActivity : Activity() {
             if (!set.add(symbol)) set.remove(symbol)
             prefs.edit().putStringSet("watchlist", set).apply(); renderSymbol(data)
         }, LinearLayout.LayoutParams(-1, dp(48)))
+        pageContent.addView(button("تنظیم هشدار قیمت این نماد") { showAddPriceAlertDialog(symbol) }, LinearLayout.LayoutParams(-1, dp(48)))
         pageContent.addView(button("ثبت یا ویرایش در سبد مجازی") { showPortfolioEditor(symbol) }, LinearLayout.LayoutParams(-1, dp(48)))
         pageContent.addView(button("بازگشت به نمادها") { showSymbolsPage() }, LinearLayout.LayoutParams(-1, dp(46)))
         pageContent.addView(text("منبع: RavIndex • صرفاً جهت اطلاع‌رسانی", 11, muted, false))
