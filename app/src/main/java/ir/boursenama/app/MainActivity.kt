@@ -27,14 +27,15 @@ import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private val screenBackground = Color.rgb(12, 18, 27)
-    private val surface = Color.rgb(25, 34, 47)
-    private val border = Color.rgb(48, 62, 80)
-    private val accent = Color.rgb(55, 145, 210)
-    private val positive = Color.rgb(42, 190, 130)
-    private val negative = Color.rgb(235, 91, 91)
-    private val muted = Color.rgb(157, 171, 188)
-    private val primary = Color.rgb(240, 244, 249)
+    // Premium fintech palette: deep navy, graphite surfaces and restrained champagne gold.
+    private val screenBackground = Color.rgb(9, 14, 23)
+    private val surface = Color.rgb(22, 30, 43)
+    private val border = Color.rgb(57, 68, 84)
+    private val accent = Color.rgb(211, 174, 103)
+    private val positive = Color.rgb(54, 194, 139)
+    private val negative = Color.rgb(239, 104, 108)
+    private val muted = Color.rgb(166, 178, 194)
+    private val primary = Color.rgb(247, 245, 239)
 
     private val dataUrl =
         "https://raw.githubusercontent.com/hamidmtn91-dotcom/BourseNama/main/data/market-overview.json"
@@ -88,21 +89,34 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
-        content.addView(text("بورس‌نما", 28, primary, true))
-        content.addView(text("نمای بازار سرمایه ایران", 14, muted, false).apply {
-            setPadding(0, dp(5), 0, dp(12))
+        val brandHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = rounded(Color.rgb(25, 34, 47), dp(22), Color.rgb(111, 91, 59))
+            elevation = dp(3).toFloat()
+        }
+        brandHeader.addView(text("بورس‌نما", 31, primary, true))
+        brandHeader.addView(text("مرکز هوشمند رصد بازار سرمایه ایران", 14, muted, false).apply {
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        brandHeader.addView(text("PREMIUM MARKET MONITOR  •  IRAN", 10, accent, true))
+        content.addView(brandHeader, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(14)
         })
 
         refreshButton = Button(this).apply {
             text = "به‌روزرسانی اطلاعات بازار"
             isAllCaps = false
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            background = rounded(accent, dp(12), accent)
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Color.rgb(20, 24, 31))
+            background = rounded(accent, dp(16), Color.rgb(232, 202, 145))
+            elevation = dp(2).toFloat()
+            minHeight = dp(54)
             setOnClickListener { refreshMarketData() }
         }
         content.addView(refreshButton, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(54)
         ))
 
         content.addView(sectionTitle("نمای کلی بازار"))
@@ -161,8 +175,8 @@ class MainActivity : Activity() {
     }
 
     private fun sectionTitle(title: String): TextView =
-        text(title, 18, primary, true).apply {
-            setPadding(0, dp(18), 0, dp(10))
+        text(title, 19, primary, true).apply {
+            setPadding(0, dp(22), 0, dp(12))
         }
 
     private fun setIndexCard(valueView: TextView, changeView: TextView, card: View, item: JSONObject?) {
@@ -194,11 +208,11 @@ class MainActivity : Activity() {
             2 -> { tradeVolume = first.first; tradeVolumeDetail = first.second
                    fearGreedValue = second.first; fearGreedDetail = second.second }
         }
-        layout.addView(first.third, LinearLayout.LayoutParams(0, dp(98), 1f).apply {
+        layout.addView(first.third, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
             marginEnd = dp(6)
             bottomMargin = dp(8)
         })
-        layout.addView(second.third, LinearLayout.LayoutParams(0, dp(98), 1f).apply {
+        layout.addView(second.third, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
             marginStart = dp(6)
             bottomMargin = dp(8)
         })
@@ -212,11 +226,11 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(9), dp(12), dp(9))
             background = rounded(surface, dp(14), border)
         }
-        card.addView(text(title, 12, muted, false))
-        val value = text(initialValue, 19, primary, true).apply {
-            setPadding(0, dp(5), 0, 0)
+        card.addView(text(title, 13, muted, false))
+        val value = text(initialValue, 22, primary, true).apply {
+            setPadding(0, dp(7), 0, 0)
         }
-        val detail = text("", 11, positive, true).apply {
+        val detail = text("", 12, positive, true).apply {
             setPadding(0, dp(2), 0, 0)
         }
         card.addView(value)
@@ -226,20 +240,34 @@ class MainActivity : Activity() {
 
     private fun clickableInfoCard(title: String, description: String, action: () -> Unit): View {
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(15), dp(14), dp(15), dp(14))
-            background = rounded(surface, dp(14), border)
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+            background = rounded(Color.rgb(24, 33, 47), dp(18), border)
+            elevation = dp(1).toFloat()
+            isClickable = true
+            isFocusable = true
         }
-        card.addView(text(title, 15, primary, true))
-        card.addView(text(description, 12, muted, false).apply {
-            setPadding(0, dp(7), 0, 0)
+        val marker = text("✦", 19, accent, true).apply {
+            gravity = Gravity.CENTER
+            background = rounded(Color.rgb(52, 45, 34), dp(12), Color.rgb(104, 86, 57))
+        }
+        card.addView(marker, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(12)
         })
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(text(title, 16, primary, true))
+        labels.addView(text(description, 12, muted, false).apply {
+            setPadding(0, dp(5), 0, 0)
+        })
+        card.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(text("‹", 27, accent, true).apply { gravity = Gravity.CENTER })
         card.setOnClickListener { action() }
         return card.also {
-            it.layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) }
+            it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            }
         }
     }
 
@@ -247,15 +275,42 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(12), dp(8), dp(12))
-            setBackgroundColor(surface)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = rounded(Color.rgb(17, 24, 36), dp(20), Color.rgb(54, 65, 81))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
+            elevation = dp(8).toFloat()
         }
-        listOf("بازار", "نمادها", "صندوق‌ها", "تنظیمات").forEachIndexed { index, label ->
-            val item = text(label, 12, if (index == 0) accent else muted, index == 0)
-            item.gravity = Gravity.CENTER
-            item.setOnClickListener { if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage() else if (index == 2) showFundsPage() else showSettingsPage() }
-            bar.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
+        val labels = listOf("بازار", "نمادها", "صندوق‌ها", "تنظیمات")
+        val icons = listOf("⌂", "◈", "▤", "⚙")
+        val selected = when (currentPage) {
+            "symbols", "detail" -> 1
+            "funds", "fund_detail" -> 2
+            "settings" -> 3
+            else -> 0
+        }
+        labels.forEachIndexed { index, label ->
+            val active = index == selected
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(7), dp(4), dp(7))
+                background = if (active) rounded(Color.rgb(58, 49, 35), dp(14), Color.rgb(116, 94, 59))
+                    else rounded(Color.TRANSPARENT, dp(14), Color.TRANSPARENT)
+                setOnClickListener {
+                    if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage()
+                    else if (index == 2) showFundsPage() else showSettingsPage()
+                }
+            }
+            item.addView(text(icons[index], 19, if (active) accent else muted, true).apply {
+                gravity = Gravity.CENTER
+            })
+            item.addView(text(label, 11, if (active) accent else muted, active).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(2), 0, 0)
+            })
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                marginStart = dp(3); marginEnd = dp(3)
+            })
         }
         return bar
     }
@@ -1642,8 +1697,15 @@ class MainActivity : Activity() {
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 14f; setTextColor(Color.WHITE)
-        background = rounded(accent, dp(12), accent); setOnClickListener { action() }
+        text = label
+        isAllCaps = false
+        textSize = 15f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextColor(Color.rgb(20, 24, 31))
+        background = rounded(accent, dp(15), Color.rgb(232, 202, 145))
+        elevation = dp(2).toFloat()
+        minHeight = dp(50)
+        setOnClickListener { action() }
     }
 
     private fun refreshMarketData() {
@@ -1752,7 +1814,9 @@ class MainActivity : Activity() {
             text = value
             textSize = size.toFloat()
             setTextColor(color)
-            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                else Typeface.create("sans-serif", Typeface.NORMAL)
+            if (bold) letterSpacing = 0.01f
             gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
             textDirection = View.TEXT_DIRECTION_RTL
         }
