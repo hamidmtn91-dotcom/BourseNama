@@ -13,6 +13,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -343,9 +344,9 @@ class MainActivity : Activity() {
     // The navigation bar stays mounted while pageContent changes; refresh its active
     // state explicitly after a tab tap so the gold indicator follows the current page.
     private fun updateBottomBarSelection() {
-        val root = findViewById<LinearLayout>(android.R.id.content) ?: return
+        val root = window.decorView
         fun visit(view: View) {
-            if (view is LinearLayout) {
+            if (view is ViewGroup) {
                 val index = view.tag as? Int
                 if (index != null && index in 0..3 && view.childCount >= 2) {
                     val activeIndex = when (currentPage) {
