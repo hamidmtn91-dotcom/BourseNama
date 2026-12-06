@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp"
     android:background="@drawable/widget_market_background"
     android:gravity="center"
     android:layoutDirection="rtl">
@@ -16,14 +16,14 @@
         android:id="@+id/widget_updated"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="بورس‌نما • برای دریافت اطلاعات برنامه را باز کنید"
-        android:textColor="#D8E5F0"
-        android:textSize="13sp"
+        android:text="بورس‌نما • برنامه را باز کنید"
+        android:textColor="#E1ECF5"
+        android:textSize="14sp"
         android:textStyle="bold"
         android:gravity="center"
         android:maxLines="1"
         android:ellipsize="end"
-        android:paddingBottom="2dp" />
+        android:paddingBottom="1dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -39,13 +39,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="1dp">
+            android:padding="0dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="شاخص کل"
-                android:textColor="#D1DCE7"
-                android:textSize="15sp"
+                android:textColor="#E0EAF3"
+                android:textSize="18sp"
                 android:gravity="center" />
             <TextView
                 android:id="@+id/widget_index_value"
@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:text="—"
                 android:textColor="#FFFFFF"
-                android:textSize="21sp"
+                android:textSize="24sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true"
@@ -63,8 +63,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#D1DCE7"
-                android:textSize="16sp"
+                android:textColor="#E0EAF3"
+                android:textSize="18sp"
                 android:gravity="center"
                 android:singleLine="true" />
         </LinearLayout>
@@ -72,7 +72,7 @@
         <View
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#66DCEBFA" />
+            android:background="#80DCEBFA" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -80,13 +80,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="1dp">
+            android:padding="0dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="هم‌وزن"
-                android:textColor="#D1DCE7"
-                android:textSize="15sp"
+                android:textColor="#E0EAF3"
+                android:textSize="18sp"
                 android:gravity="center" />
             <TextView
                 android:id="@+id/widget_equal_value"
@@ -94,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:text="—"
                 android:textColor="#FFFFFF"
-                android:textSize="21sp"
+                android:textSize="24sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true"
@@ -104,8 +104,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#D1DCE7"
-                android:textSize="16sp"
+                android:textColor="#E0EAF3"
+                android:textSize="18sp"
                 android:gravity="center"
                 android:singleLine="true" />
         </LinearLayout>
@@ -113,7 +113,7 @@
         <View
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:background="#66DCEBFA" />
+            android:background="#80DCEBFA" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -121,13 +121,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:padding="1dp">
+            android:padding="0dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="فرابورس"
-                android:textColor="#D1DCE7"
-                android:textSize="15sp"
+                android:textColor="#E0EAF3"
+                android:textSize="18sp"
                 android:gravity="center" />
             <TextView
                 android:id="@+id/widget_fara_value"
@@ -135,7 +135,7 @@
                 android:layout_height="wrap_content"
                 android:text="—"
                 android:textColor="#FFFFFF"
-                android:textSize="21sp"
+                android:textSize="24sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:singleLine="true"
@@ -145,8 +145,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#D1DCE7"
-                android:textSize="16sp"
+                android:textColor="#E0EAF3"
+                android:textSize="18sp"
                 android:gravity="center"
                 android:singleLine="true" />
         </LinearLayout>
