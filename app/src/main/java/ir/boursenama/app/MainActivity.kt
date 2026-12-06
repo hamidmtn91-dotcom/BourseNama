@@ -1,6 +1,7 @@
 package ir.boursenama.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
@@ -8,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -64,7 +66,7 @@ class MainActivity : Activity() {
         prefs.getString("last_json", null)?.let {
             runCatching { applySnapshot(JSONObject(it), offline = true) }
         }
-        refreshMarketData()
+        if (prefs.getBoolean("auto_refresh_on_open", true)) refreshMarketData()
     }
 
     private fun buildScreen() {
@@ -244,7 +246,7 @@ class MainActivity : Activity() {
         listOf("بازار", "نمادها", "صندوق‌ها", "تنظیمات").forEachIndexed { index, label ->
             val item = text(label, 12, if (index == 0) accent else muted, index == 0)
             item.gravity = Gravity.CENTER
-            item.setOnClickListener { if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage() else if (index == 2) showFundsPage() else showComingSoon(label) }
+            item.setOnClickListener { if (index == 0) showMarketPage() else if (index == 1) showSymbolsPage() else if (index == 2) showFundsPage() else showSettingsPage() }
             bar.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
         return bar
@@ -962,6 +964,73 @@ class MainActivity : Activity() {
         }
         box.addView(text("منبع: ${data.optString("source", "RavIndex")} • زمان بروزرسانی: ${data.optString("updatedAt", "—")}", 10, muted, false))
         box.addView(text(data.optString("note", "اطلاعات صرفاً جهت اطلاع‌رسانی است."), 10, muted, false).apply { setPadding(0, dp(5), 0, 0) })
+    }
+
+    private fun showSettingsPage() {
+        currentPage = "settings"
+        pageContent.removeAllViews()
+        pageContent.addView(text("تنظیمات بورس‌نما", 23, primary, true))
+        pageContent.addView(text(
+            "مدیریت دریافت اطلاعات و داده‌های ذخیره‌شده برنامه",
+            12, muted, false
+        ).apply { setPadding(0, dp(6), 0, dp(14)) })
+
+        val autoRefresh = CheckBox(this).apply {
+            text = "به‌روزرسانی خودکار هنگام باز شدن برنامه"
+            textSize = 14f
+            setTextColor(primary)
+            buttonTintList = android.content.res.ColorStateList.valueOf(accent)
+            isChecked = prefs.getBoolean("auto_refresh_on_open", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("auto_refresh_on_open", checked).apply()
+            }
+        }
+        val autoCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(surface, dp(12), border)
+            addView(autoRefresh)
+            addView(text(
+                "در صورت غیرفعال‌سازی، اطلاعات ذخیره‌شده نمایش داده می‌شود و دریافت جدید فقط با درخواست دستی انجام خواهد شد.",
+                11, muted, false
+            ).apply { setPadding(dp(4), dp(4), dp(4), 0) })
+        }
+        pageContent.addView(autoCard)
+
+        pageContent.addView(sectionTitle("منبع داده"))
+        pageContent.addView(detailRow("ارائه‌دهنده اطلاعات", "RavIndex"))
+        pageContent.addView(detailRow("روش دریافت", "اتصال امن HTTPS"))
+        pageContent.addView(detailRow("به‌روزرسانی خودکار منبع", "تقریباً هر ۱۵ دقیقه در بازه فعال بازار"))
+        pageContent.addView(text(
+            "زمان‌بندی دریافت منبع ممکن است با تأخیر اجرای GitHub Actions همراه باشد؛ بنابراین داده‌ها لزوماً لحظه‌ای نیستند.",
+            10, muted, false
+        ).apply { setPadding(dp(2), dp(4), dp(2), dp(10)) })
+
+        pageContent.addView(sectionTitle("مدیریت اطلاعات"))
+        pageContent.addView(button("دریافت اطلاعات جدید اکنون") {
+            showMarketPage()
+            refreshMarketData()
+        }, LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(button("پاک‌کردن نسخه ذخیره‌شده بازار") {
+            AlertDialog.Builder(this)
+                .setTitle("پاک‌کردن اطلاعات ذخیره‌شده")
+                .setMessage("آخرین نسخه آفلاین اطلاعات بازار حذف می‌شود. نمادهای دیده‌بان شما حفظ خواهند شد.")
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("پاک کن") { _, _ ->
+                    prefs.edit().remove("last_json").apply()
+                    if (currentPage == "settings") {
+                        pageContent.addView(text("اطلاعات ذخیره‌شده بازار پاک شد.", 12, positive, false)
+                            .apply { setPadding(0, dp(8), 0, 0) })
+                    }
+                }
+                .show()
+        }, LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(button("بازگشت به صفحه بازار") { showMarketPage() },
+            LinearLayout.LayoutParams(-1, dp(46)))
+        pageContent.addView(text(
+            "بورس‌نما • ابزار اطلاع‌رسانی و بررسی بازار، نه سامانه ثبت سفارش",
+            10, muted, false
+        ).apply { setPadding(0, dp(16), 0, 0) })
     }
 
     private fun showComingSoon(title: String) {
