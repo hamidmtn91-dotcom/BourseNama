@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": "RavIndex",
-  "fetchedAtUtc": "2026-12-08T07:21:31.118784+00:00",
+  "fetchedAtUtc": "2026-12-08T08:46:19.026716+00:00",
   "sessionDate": "2026-12-08",
   "sessionDateJalali": "1405/09/17",
   "data": {
@@ -11,183 +11,183 @@
     "indices": [
       {
         "name": "شاخص کل بورس",
-        "value": 9814222.6,
-        "change": 512.26,
-        "changePercent": 0.01
+        "value": 9797735.8,
+        "change": -15974.54,
+        "changePercent": -0.16
       },
       {
         "name": "شاخص کل هم وزن",
-        "value": 2949944.37,
-        "change": 19198.31,
-        "changePercent": 0.66
+        "value": 2948211.58,
+        "change": 17465.52,
+        "changePercent": 0.6
       },
       {
         "name": "شاخص کل فرابورس",
-        "value": 88765.08,
-        "change": 700.01,
-        "changePercent": 0.79
+        "value": 88743.1,
+        "change": 678.03,
+        "changePercent": 0.77
       }
     ],
-    "indicesUpdatedAt": "2026-12-08T07:21:08.6713858+00:00",
+    "indicesUpdatedAt": "2026-12-08T08:45:05.1325040+00:00",
     "indicesUpdatedAtJalali": "1405/09/17",
     "fearGreed": {
-      "score": 75,
+      "score": 70,
       "label": "Greed",
       "labelFa": "طمع",
       "scale": "0 = extreme fear, 100 = extreme greed",
-      "risingSymbols": 502,
-      "fallingSymbols": 249,
-      "unchangedSymbols": 11,
+      "risingSymbols": 457,
+      "fallingSymbols": 306,
+      "unchangedSymbols": 6,
       "stale": false
     },
     "queues": {
-      "buyQueueSymbols": 346,
-      "sellQueueSymbols": 70
+      "buyQueueSymbols": 326,
+      "sellQueueSymbols": 148
     },
     "trading": [
       {
         "segment": "بازار",
-        "tradeValueBillionToman": 51583.85,
-        "tradeVolumeBillionShares": 64.046,
-        "netRealInflowBillionToman": -1538.048,
-        "perCapitaBuyMillionToman": 99.623,
-        "perCapitaSellMillionToman": 133.442,
-        "buyerPower": 0.75,
-        "realSharePercent": 66,
-        "valueToMonthAverage": 0.53
+        "tradeValueBillionToman": 73859.341,
+        "tradeVolumeBillionShares": 104.027,
+        "netRealInflowBillionToman": -2773.417,
+        "perCapitaBuyMillionToman": 101.076,
+        "perCapitaSellMillionToman": 138.907,
+        "buyerPower": 0.73,
+        "realSharePercent": 67,
+        "valueToMonthAverage": 0.77
       },
       {
         "segment": "سهام، حق‌تقدم و ص.سهامی",
-        "tradeValueBillionToman": 41797.447,
-        "tradeVolumeBillionShares": 60.55,
-        "netRealInflowBillionToman": 914.525,
-        "perCapitaBuyMillionToman": 94.963,
-        "perCapitaSellMillionToman": 124.532,
-        "buyerPower": 0.76,
+        "tradeValueBillionToman": 60518.278,
+        "tradeVolumeBillionShares": 99.223,
+        "netRealInflowBillionToman": -204.823,
+        "perCapitaBuyMillionToman": 95.492,
+        "perCapitaSellMillionToman": 131.022,
+        "buyerPower": 0.73,
         "realSharePercent": 73,
-        "valueToMonthAverage": 0.8
+        "valueToMonthAverage": 1.16
       },
       {
         "segment": "سهام و حق‌تقدم",
-        "tradeValueBillionToman": 32668.047,
-        "tradeVolumeBillionShares": 59.367,
-        "netRealInflowBillionToman": 1612.356,
-        "perCapitaBuyMillionToman": 85.59,
-        "perCapitaSellMillionToman": 105.057,
-        "buyerPower": 0.81,
+        "tradeValueBillionToman": 46553.473,
+        "tradeVolumeBillionShares": 97.316,
+        "netRealInflowBillionToman": 996.543,
+        "perCapitaBuyMillionToman": 85.327,
+        "perCapitaSellMillionToman": 110.004,
+        "buyerPower": 0.78,
         "realSharePercent": 71,
-        "valueToMonthAverage": 0.88
+        "valueToMonthAverage": 1.25
       },
       {
         "segment": "صندوق سهامی و مختلط",
-        "tradeValueBillionToman": 9129.4,
-        "tradeVolumeBillionShares": 1.184,
-        "netRealInflowBillionToman": -697.831,
-        "perCapitaBuyMillionToman": 150.683,
-        "perCapitaSellMillionToman": 265.038,
-        "buyerPower": 0.57,
+        "tradeValueBillionToman": 13964.805,
+        "tradeVolumeBillionShares": 1.907,
+        "netRealInflowBillionToman": -1201.366,
+        "perCapitaBuyMillionToman": 152.216,
+        "perCapitaSellMillionToman": 273.864,
+        "buyerPower": 0.56,
         "realSharePercent": 79,
-        "valueToMonthAverage": 0.6
+        "valueToMonthAverage": 0.92
       },
       {
         "segment": "صندوق درآمد ثابت",
-        "tradeValueBillionToman": 9786.403,
-        "tradeVolumeBillionShares": 3.496,
-        "netRealInflowBillionToman": -2452.573,
-        "perCapitaBuyMillionToman": 255.308,
-        "perCapitaSellMillionToman": 238.398,
-        "buyerPower": 1.07,
-        "realSharePercent": 37,
-        "valueToMonthAverage": 0.22
+        "tradeValueBillionToman": 13341.063,
+        "tradeVolumeBillionShares": 4.805,
+        "netRealInflowBillionToman": -2568.595,
+        "perCapitaBuyMillionToman": 279.532,
+        "perCapitaSellMillionToman": 234.891,
+        "buyerPower": 1.19,
+        "realSharePercent": 39,
+        "valueToMonthAverage": 0.3
       },
       {
         "segment": "۵۰ نماد با بیشترین ارزش بازار لحظه‌ای",
-        "tradeValueBillionToman": 15762.927,
-        "tradeVolumeBillionShares": 34.325,
-        "netRealInflowBillionToman": 1359.025,
-        "perCapitaBuyMillionToman": 99.748,
-        "perCapitaSellMillionToman": 154.328,
-        "buyerPower": 0.65,
-        "realSharePercent": 65,
-        "valueToMonthAverage": 1.0
+        "tradeValueBillionToman": 21827.107,
+        "tradeVolumeBillionShares": 59.696,
+        "netRealInflowBillionToman": 836.481,
+        "perCapitaBuyMillionToman": 96.384,
+        "perCapitaSellMillionToman": 162.508,
+        "buyerPower": 0.59,
+        "realSharePercent": 66,
+        "valueToMonthAverage": 1.38
       },
       {
         "segment": "صندوق اهرمی",
-        "tradeValueBillionToman": 5207.904,
-        "tradeVolumeBillionShares": 0.493,
-        "netRealInflowBillionToman": -76.313,
-        "perCapitaBuyMillionToman": 188.413,
-        "perCapitaSellMillionToman": 313.405,
-        "buyerPower": 0.6,
+        "tradeValueBillionToman": 7964.596,
+        "tradeVolumeBillionShares": 0.768,
+        "netRealInflowBillionToman": -222.781,
+        "perCapitaBuyMillionToman": 188.032,
+        "perCapitaSellMillionToman": 328.407,
+        "buyerPower": 0.57,
         "realSharePercent": 92,
-        "valueToMonthAverage": 0.56
+        "valueToMonthAverage": 0.86
       },
       {
         "segment": "صندوق طلا",
-        "tradeValueBillionToman": 0.0,
-        "tradeVolumeBillionShares": 0,
-        "netRealInflowBillionToman": 0,
-        "perCapitaBuyMillionToman": null,
-        "perCapitaSellMillionToman": null,
-        "buyerPower": null,
-        "realSharePercent": null,
-        "valueToMonthAverage": 0
+        "tradeValueBillionToman": 1158.338,
+        "tradeVolumeBillionShares": 0.157,
+        "netRealInflowBillionToman": -87.743,
+        "perCapitaBuyMillionToman": 86.213,
+        "perCapitaSellMillionToman": 165.088,
+        "buyerPower": 0.52,
+        "realSharePercent": 69,
+        "valueToMonthAverage": 0.11
       },
       {
         "segment": "صندوق نقره",
-        "tradeValueBillionToman": 0.0,
-        "tradeVolumeBillionShares": 0,
-        "netRealInflowBillionToman": 0,
-        "perCapitaBuyMillionToman": null,
-        "perCapitaSellMillionToman": null,
-        "buyerPower": null,
-        "realSharePercent": null,
-        "valueToMonthAverage": 0
+        "tradeValueBillionToman": 85.959,
+        "tradeVolumeBillionShares": 0.08,
+        "netRealInflowBillionToman": -23.554,
+        "perCapitaBuyMillionToman": 30.686,
+        "perCapitaSellMillionToman": 61.4,
+        "buyerPower": 0.5,
+        "realSharePercent": 75,
+        "valueToMonthAverage": 0.13
       }
     ],
     "industries": {
       "mostRealMoneyIn": [
         {
           "industry": "استخراج کانه های فلزی",
-          "netRealInflowBillionToman": 968.483
+          "netRealInflowBillionToman": 1031.002
         },
         {
           "industry": "حمل و نقل، انبارداری و ارتباطات",
-          "netRealInflowBillionToman": 687.628
-        },
-        {
-          "industry": "فرآورده های نفتی، کک و سوخت هسته ای",
-          "netRealInflowBillionToman": 367.502
-        },
-        {
-          "industry": "عرضه برق، گاز، بخار و آب گرم",
-          "netRealInflowBillionToman": 310.837
+          "netRealInflowBillionToman": 646.78
         },
         {
           "industry": "خودرو و ساخت قطعات",
-          "netRealInflowBillionToman": 267.85
+          "netRealInflowBillionToman": 397.613
+        },
+        {
+          "industry": "عرضه برق، گاز، بخار و آب گرم",
+          "netRealInflowBillionToman": 379.244
+        },
+        {
+          "industry": "فرآورده های نفتی، کک و سوخت هسته ای",
+          "netRealInflowBillionToman": 306.205
         }
       ],
       "mostRealMoneyOut": [
         {
           "industry": "بانک ها، موسسات اعتباری و سایر نهادهای پولی",
-          "netRealInflowBillionToman": -732.767
-        },
-        {
-          "industry": "شرکتهای چند رشته ای صنعتی",
-          "netRealInflowBillionToman": -246.26
-        },
-        {
-          "industry": "مواد و محصولات دارویی",
-          "netRealInflowBillionToman": -217.043
+          "netRealInflowBillionToman": -1145.605
         },
         {
           "industry": "فلزات اساسی",
-          "netRealInflowBillionToman": -61.111
+          "netRealInflowBillionToman": -265.741
         },
         {
-          "industry": "کاشی و سرامیک",
-          "netRealInflowBillionToman": -57.569
+          "industry": "شرکتهای چند رشته ای صنعتی",
+          "netRealInflowBillionToman": -244.866
+        },
+        {
+          "industry": "مواد و محصولات دارویی",
+          "netRealInflowBillionToman": -218.514
+        },
+        {
+          "industry": "محصولات غذایی و آشامیدنی بجز قند و شکر",
+          "netRealInflowBillionToman": -165.016
         }
       ]
     },
@@ -219,7 +219,7 @@
       {
         "date": "2026-12-08",
         "dateJalali": "1405/09/17",
-        "netRealInflowBillionToman": 914.5,
+        "netRealInflowBillionToman": -204.8,
         "provisional": true
       }
     ],
