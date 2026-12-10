@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": "RavIndex",
-  "fetchedAtUtc": "2026-12-10T06:45:37.359673+00:00",
+  "fetchedAtUtc": "2026-12-10T09:09:36.982621+00:00",
   "sessionDate": "2026-12-09",
   "sessionDateJalali": "1405/09/18",
   "data": {
@@ -48,9 +48,9 @@
     "trading": [
       {
         "segment": "بازار",
-        "tradeValueBillionToman": 107325.638,
-        "tradeVolumeBillionShares": 122.298,
-        "netRealInflowBillionToman": 7320.963,
+        "tradeValueBillionToman": 107813.574,
+        "tradeVolumeBillionShares": 123.149,
+        "netRealInflowBillionToman": 7564.764,
         "perCapitaBuyMillionToman": 122.269,
         "perCapitaSellMillionToman": 118.057,
         "buyerPower": 1.04,
@@ -59,25 +59,25 @@
       },
       {
         "segment": "سهام، حق‌تقدم و ص.سهامی",
-        "tradeValueBillionToman": 63920.727,
-        "tradeVolumeBillionShares": 106.486,
-        "netRealInflowBillionToman": 6839.649,
+        "tradeValueBillionToman": 64408.663,
+        "tradeVolumeBillionShares": 107.338,
+        "netRealInflowBillionToman": 7083.451,
         "perCapitaBuyMillionToman": 111.536,
         "perCapitaSellMillionToman": 110.986,
         "buyerPower": 1.0,
         "realSharePercent": 68,
-        "valueToMonthAverage": 1.21
+        "valueToMonthAverage": 1.22
       },
       {
         "segment": "سهام و حق‌تقدم",
-        "tradeValueBillionToman": 49436.585,
-        "tradeVolumeBillionShares": 104.645,
-        "netRealInflowBillionToman": 6316.811,
+        "tradeValueBillionToman": 49924.521,
+        "tradeVolumeBillionShares": 105.497,
+        "netRealInflowBillionToman": 6560.613,
         "perCapitaBuyMillionToman": 98.413,
         "perCapitaSellMillionToman": 93.063,
         "buyerPower": 1.06,
         "realSharePercent": 66,
-        "valueToMonthAverage": 1.31
+        "valueToMonthAverage": 1.32
       },
       {
         "segment": "صندوق سهامی و مختلط",
@@ -165,8 +165,8 @@
           "netRealInflowBillionToman": 663.443
         },
         {
-          "industry": "عرضه برق، گاز، بخار و آب گرم",
-          "netRealInflowBillionToman": 385.577
+          "industry": "خودرو و ساخت قطعات",
+          "netRealInflowBillionToman": 561.454
         }
       ],
       "mostRealMoneyOut": [
@@ -220,7 +220,7 @@
       {
         "date": "2026-12-09",
         "dateJalali": "1405/09/18",
-        "netRealInflowBillionToman": 6839.6,
+        "netRealInflowBillionToman": 7083.5,
         "provisional": false
       }
     ],
